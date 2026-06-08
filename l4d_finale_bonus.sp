@@ -1,12 +1,17 @@
 #include <sourcemod>
 #include <sdktools>
+#include <left4dhooks>
 
 #pragma semicolon 1
+#pragma newdecls required
 
 ConVar g_hFinaleEscapeBonus;
 
-int g_FinalEscapeBonus = 0;
-int g_SurvivorTeamIndex = -1;
+// Bonuses are stored per half so both rounds are available when L4D_OnSetCampaignScores fires.
+// m_bInSecondHalfOfRound == 0 → first half  → logical team A → scoreA
+// m_bInSecondHalfOfRound == 1 → second half → logical team B → scoreB
+int g_iBonusFirstHalf  = 0;
+int g_iBonusSecondHalf = 0;
 
 public Plugin myinfo =
 {
@@ -19,140 +24,78 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
-    // Create a ConVar for bonus points
     g_hFinaleEscapeBonus = CreateConVar("versus_finale_escape_bonus", "200", "Bonus points for each survivor that escapes in Versus Mode.", FCVAR_NOTIFY, true, 0.0, true, 1000.0);
     RegConsoleCmd("debug_score", Cmd_DebugScore, "Prints various game rule scores for debugging.");
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
-    // https://wiki.alliedmods.net/Left_4_dead_2_events#round_end
-    HookEvent("round_end", Event_RoundEnd);
 }
 
-// DID NOT WORK ADDING 200 TO EACH SURVIVOR
+public void OnMapStart()
+{
+    g_iBonusFirstHalf  = 0;
+    g_iBonusSecondHalf = 0;
+}
+
+// DID NOT WORK: adding bonus directly to m_iVersusDistancePerSurvivor on vehicle_leaving
+// because EndVersusModeRound recalculates distances from game state, overwriting any edits.
 //public void Event_FinaleVehicleLeaving(Event event, const char[] name, bool dontBroadcast)
 //{
 //    int bonusPerSurvivor = GetConVarInt(FindConVar("versus_finale_escape_bonus"));
-//    int totalBonus = 0;
-//
 //    for (int i = 0; i < 8; i++)
 //    {
 //        int distance = GameRules_GetProp("m_iVersusDistancePerSurvivor", 4, i);
-//
 //        if (distance == 200)
 //        {
-//            int newDistance = distance + bonusPerSurvivor;
-//            GameRules_SetProp("m_iVersusDistancePerSurvivor", newDistance, 4, i);
-//            PrintToChatAll("[L4D2 Debug] Survivor at index %d escaped (distance: %d), adding %d bonus points.", i, distance, bonusPerSurvivor);
-//        }
-//        else
-//        {
-//            PrintToChatAll("[L4D2 Debug] Survivor at index %d did not escape (distance: %d).", i, distance);
+//            GameRules_SetProp("m_iVersusDistancePerSurvivor", distance + bonusPerSurvivor, 4, i);
 //        }
 //    }
-//
-//    PrintToChatAll("[L4D2 Debug] Total finale bonus points to award: %d", totalBonus);
 //}
 
-// Event triggered when the finale vehicle leaves
 public void Event_FinaleVehicleLeaving(Event event, const char[] name, bool dontBroadcast)
 {
     int survivorCount = event.GetInt("survivorcount");
-
     if (survivorCount <= 0)
     {
         PrintToServer("[L4D2 Debug] No survivors escaped.");
         return;
     }
 
-    // Get the active survivor team index dynamically
-    g_SurvivorTeamIndex = GetCurrentSurvivorTeamIndex();
-    if (g_SurvivorTeamIndex == -1)
-    {
-        PrintToServer("[L4D2 Debug] Could not determine the active Survivor team!");
-        return;
-    }
+    int bonus = survivorCount * g_hFinaleEscapeBonus.IntValue;
+    int isSecondHalf = GameRules_GetProp("m_bInSecondHalfOfRound");
 
-    int bonusPerSurvivor = g_hFinaleEscapeBonus.IntValue; // GetConVarInt(FindConVar("versus_finale_escape_bonus"));
-    g_FinalEscapeBonus = survivorCount * bonusPerSurvivor;
+    if (isSecondHalf == 0)
+        g_iBonusFirstHalf = bonus;
+    else
+        g_iBonusSecondHalf = bonus;
 
-    PrintToChatAll("[L4D2 Debug] Survivors escaped: %d", survivorCount);
-    PrintToChatAll("[L4D2 Debug] Storing bonus points: %d ( %d x %d )", g_FinalEscapeBonus, survivorCount, bonusPerSurvivor);
+    PrintToChatAll("[L4D2 Debug] Survivors escaped: %d. Finale bonus stored: %d (half: %d)",
+        survivorCount, bonus, isSecondHalf);
 }
 
-public void Event_RoundEnd(Event event, const char[] name, bool dontBroadcast)
+// Fired by left4dhooks when CTerrorGameRules::SetCampaignScores is called (after the 2nd half).
+// scoreA/scoreB are passed by reference — returning Plugin_Changed commits our modifications.
+// This fires inside CDirectorVersusMode::EndVersusModeRound, before scores are committed and
+// before the scoreboard is displayed, so both the winner determination and display are correct.
+public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
 {
-    if (g_FinalEscapeBonus <= 0 || g_SurvivorTeamIndex == -1)
-    {
-        PrintToServer("[L4D2 Debug] Skipping bonus: already applied or no bonus to apply.");
-        return;
-    }
+    if (g_iBonusFirstHalf == 0 && g_iBonusSecondHalf == 0)
+        return Plugin_Continue;
 
-    // Delay the score application to make sure it's the *second* round_end
-    CreateTimer(5.0, ApplyFinaleBonusScore, _, TIMER_FLAG_NO_MAPCHANGE);
-}
+    scoreA += g_iBonusFirstHalf;
+    scoreB += g_iBonusSecondHalf;
 
-public Action ApplyFinaleBonusScore(Handle timer)
-{
-    if (g_FinalEscapeBonus <= 0 || g_SurvivorTeamIndex == -1)
-    {
-        return Plugin_Stop;
-    }
-    
-    int teamIndex = (g_SurvivorTeamIndex == 0) ? 1 : 0
-    int currentScore = GameRules_GetProp("m_iChapterScore", 4, teamIndex);
-    int newScore = currentScore + g_FinalEscapeBonus;
+    PrintToChatAll("[L4D2 Debug] Applied finale bonus — Team A: +%d, Team B: +%d",
+        g_iBonusFirstHalf, g_iBonusSecondHalf);
 
-    GameRules_SetProp("m_iChapterScore", newScore, 4, teamIndex, true);
-    PrintToChatAll("[L4D2 Debug] Applied +%d finale escape bonus to Team %d", g_FinalEscapeBonus, g_SurvivorTeamIndex);
-    PrintToChatAll("[L4D2 Debug] Updated Campaign Score: %d", newScore);
-
-    g_FinalEscapeBonus = 0;
-    g_SurvivorTeamIndex = -1;
-
-    return Plugin_Stop;
-}
-
-/* Event triggered at the end of the round
-public void Event_RoundEnd(Event event, const char[] name, bool dontBroadcast)
-{
-    if (g_SurvivorTeamIndex == -1)
-    {
-        PrintToServer("[L4D2 Debug] Survivor team index is invalid. Cannot apply score.");
-        return;
-    }
-
-    // Retrieve the current score for the survivor team
-    int currentScore = GameRules_GetProp("m_iCampaignScore", 4, g_SurvivorTeamIndex);
-
-    PrintToServer("[L4D2 Debug] Previous Campaign Score: %d", currentScore);
-    PrintToServer("[L4D2 Debug] Applying Finale Escape Bonus: +%d", g_FinalEscapeBonus);
-
-    int newScore = currentScore + g_FinalEscapeBonus;
-    GameRules_SetProp("m_iCampaignScore", newScore, 4, g_SurvivorTeamIndex, true);
-
-    PrintToServer("[L4D2] Updated Campaign Score: %d", newScore);
-
-    // Reset bonus for the next round
-    g_FinalEscapeBonus = 0;
-    g_SurvivorTeamIndex = -1;
-}*/
-
-// Returns the active Survivor team's index in m_iSurvivorScore
-int GetCurrentSurvivorTeamIndex()
-{
-    //int roundTeam = GameRules_GetProp("m_iRoundTeam"); // 2 = Survivors, 3 = Infected
-    //if (roundTeam != 2) return -1; // Only proceed if Survivors are playing
-
-    int isSecondHalf = GameRules_GetProp("m_bInSecondHalfOfRound"); // 0 = First team, 1 = Second team
-    return isSecondHalf; // 0 = First team (index 0), 1 = Second team (index 1)
+    g_iBonusFirstHalf  = 0;
+    g_iBonusSecondHalf = 0;
+    return Plugin_Changed;
 }
 
 public Action Cmd_DebugScore(int client, int args)
 {
     if (args < 1)
     {
-        //ReplyToCommand(client, "[L4D2 Debug] Usage: sm_debug_score m_iSurvivorScore");
         ReplyToCommand(client, "[L4D2 Debug] Usage: sm_debug_score m_iSurvivorScore/m_iCampaignScore/m_iChapterScore/m_iChapterDamage/m_iScavengeTeamScore/m_iScavengeMatchScore/m_flTeamRoundTime/m_iVersusDistancePerSurvivor/m_iVersusSurvivorDeathDistance/m_iVersusSurvivalMultiplier/m_iVersusDefibsUsed/m_bInIntro/m_flRoundStartTime/m_flRoundEndTime/m_flAccumulatedTime/m_nRoundNumber/m_nRoundLimit/m_iWinningTeamNumber/m_flTeamBestRoundTime/m_flRoundDuration/m_nScavengeItemsRemaining/m_nScavengeItemsGoal/m_bAreTeamsFlipped/m_bInSecondHalfOfRound/m_bIsTransitioningToNextMap/m_bIsVersusVoteRestarting/m_iSacrificeEscapees");
-
         return Plugin_Handled;
     }
 
@@ -169,7 +112,6 @@ public Action Cmd_DebugScore(int client, int args)
     }
     else
     {
-        // Default to 2 elements for most props unless overridden explicitly
         int count = 2;
 
         if (StrEqual(propName, "m_iScavengeTeamScore")) count = 10;
@@ -202,7 +144,7 @@ void DebugPrintPropFloat(const char[] propName, int count)
 {
     for (int i = 0; i < count; i++)
     {
-        float value = GameRules_GetPropFloat(propName, i);  // Corrected function call
+        float value = GameRules_GetPropFloat(propName, i);
         PrintToServer("[L4D2 Debug] %s[%d] = %f", propName, i, value);
     }
 }
