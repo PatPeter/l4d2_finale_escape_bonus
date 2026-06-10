@@ -5,6 +5,159 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+// ─── Campaign IDs ─────────────────────────────────────────────────────────────
+#define CAMPAIGN_DEAD_CENTER    0   // Dead Center
+#define CAMPAIGN_THE_PASSING    1   // The Passing
+#define CAMPAIGN_DARK_CARNIVAL  2   // Dark Carnival
+#define CAMPAIGN_SWAMP_FEVER    3   // Swamp Fever
+#define CAMPAIGN_HARD_RAIN      4   // Hard Rain
+#define CAMPAIGN_THE_PARISH     5   // The Parish
+#define CAMPAIGN_THE_SACRIFICE  6   // The Sacrifice
+#define CAMPAIGN_NO_MERCY       7   // No Mercy
+#define CAMPAIGN_CRASH_COURSE   8   // Crash Course
+#define CAMPAIGN_DEATH_TOLL     9   // Death Toll
+#define CAMPAIGN_DEAD_AIR       10  // Dead Air
+#define CAMPAIGN_BLOOD_HARVEST  11  // Blood Harvest
+#define CAMPAIGN_COLD_STREAM    12  // Cold Stream
+#define CAMPAIGN_THE_LAST_STAND 13  // The Last Stand
+
+// ─── Map data (62 maps across 14 campaigns) ───────────────────────────────────
+// Internal map filenames returned by GetCurrentMap(). Campaign and display names
+// appear as comments. Verify Dead Air (c11) and Blood Harvest (c12) filenames
+// against game files — the names may not match display names intuitively.
+
+static const char g_sMapIds[][32] = {
+    // Dead Center
+    "c1m1_hotel",           // The Hotel
+    "c1m2_streets",         // The Streets
+    "c1m3_mall",            // The Mall
+    "c1m4_atrium",          // Atrium Finale
+    // The Passing
+    "c6m1_riverbank",       // The Riverbank
+    "c6m2_bedlam",          // The Underground
+    "c6m3_port",            // The Port
+    // Dark Carnival
+    "c2m1_highway",         // The Highway
+    "c2m2_fairgrounds",     // The Fairgrounds
+    "c2m3_coaster",         // The Coaster
+    "c2m4_barns",           // The Barns
+    "c2m5_concert",         // The Concert
+    // Swamp Fever
+    "c3m1_plankcountry",    // Plank Country
+    "c3m2_swamp",           // The Swamp
+    "c3m3_shantytown",      // Shanty Town
+    "c3m4_plantation",      // The Plantation
+    // Hard Rain
+    "c4m1_milltown_a",      // The Milltown
+    "c4m2_sugarmill_a",     // The Sugar Mill
+    "c4m3_sugarmill_b",     // Mill Escape
+    "c4m4_milltown_b",      // Return to Town
+    "c4m5_milltown_escape", // Town Escape
+    // The Parish
+    "c5m1_waterfront",      // The Waterfront
+    "c5m2_park",            // The Park
+    "c5m3_cemetery",        // The Cemetery
+    "c5m4_quarter",         // The Quarter
+    "c5m5_bridge",          // The Bridge
+    // The Sacrifice
+    "c7m1_docks",           // The Docks
+    "c7m2_barge",           // The Barge
+    "c7m3_port",            // Port Finale
+    // No Mercy
+    "c8m1_apartment",       // The Apartments
+    "c8m2_subway",          // The Subway
+    "c8m3_sewers",          // The Sewer
+    "c8m4_interior",        // The Hospital
+    "c8m5_rooftop",         // Rooftop Finale
+    // Crash Course
+    "c9m1_alleys",          // The Alleys
+    "c9m2_lots",            // The Truck Depot Finale
+    // Death Toll
+    "c10m1_caves",          // The Turnpike
+    "c10m2_drainage",       // The Drains
+    "c10m3_ranchhouse",     // The Church
+    "c10m4_mainstreet",     // The Town
+    "c10m5_boathouse",      // Boathouse Finale
+    // Dead Air
+    "c11m1_greenhouse",     // The Greenhouse
+    "c11m2_offices",        // The Crane
+    "c11m3_crane",          // The Construction Site
+    "c11m4_interior",       // The Terminal
+    "c11m5_runway",         // Runway Finale
+    // Blood Harvest
+    "c12m1_hilltop",        // The Woods
+    "c12m2_treetop",        // The Tunnel
+    "c12m3_smalltown1",     // The Bridge
+    "c12m4_mainstreet",     // The Train Station
+    "c12m5_stadium",        // Farmhouse Finale
+    // Cold Stream
+    "c13m1_alpinecreek",        // Alpine Creek
+    "c13m2_southpinestream",    // South Pine Stream
+    "c13m3_memorialbridge",     // Memorial Bridge
+    "c13m4_cutthroatcreek",     // Cut-throat Creek
+    // The Last Stand
+    "c14m1_junkyard",       // The Junkyard
+    "c14m2_lighthouse",     // Lighthouse Finale
+};
+
+static const int g_iMapCampaign[] = {
+    0,0,0,0,            // Dead Center (4)
+    1,1,1,              // The Passing (3)
+    2,2,2,2,2,          // Dark Carnival (5)
+    3,3,3,3,            // Swamp Fever (4)
+    4,4,4,4,4,          // Hard Rain (5)
+    5,5,5,5,5,          // The Parish (5)
+    6,6,6,              // The Sacrifice (3)
+    7,7,7,7,7,          // No Mercy (5)
+    8,8,                // Crash Course (2)
+    9,9,9,9,9,          // Death Toll (5)
+    10,10,10,10,10,     // Dead Air (5)
+    11,11,11,11,11,     // Blood Harvest (5)
+    12,12,12,12,        // Cold Stream (4)
+    13,13,              // The Last Stand (2)
+};
+
+// Maps where finale_vehicle_leaving fires and the plugin awards its escape bonus.
+// The Passing (sacrifice mechanic), The Sacrifice, and Cold Stream have no rescue
+// vehicle departure event and are marked false.
+static const bool g_bMapIsFinal[] = {
+    false,false,false,true,         // Dead Center
+    false,false,false,              // The Passing
+    false,false,false,false,true,   // Dark Carnival
+    false,false,false,true,         // Swamp Fever
+    false,false,false,false,true,   // Hard Rain
+    false,false,false,false,true,   // The Parish
+    false,false,false,              // The Sacrifice
+    false,false,false,false,true,   // No Mercy
+    false,true,                     // Crash Course
+    false,false,false,false,true,   // Death Toll
+    false,false,false,false,true,   // Dead Air
+    false,false,false,false,true,   // Blood Harvest
+    false,false,false,false,        // Cold Stream
+    false,true,                     // The Last Stand
+};
+
+// Theoretical max native Versus distance score for this map (sum across all 4 survivors).
+// Populate with: debug_score m_iVersusDistancePerSurvivor after a perfect run, then sum
+// the 4 per-survivor values. All zeros until measured in-game.
+static const int g_iMapMaxNative[] = {
+    0,0,0,0,            // Dead Center
+    0,0,0,              // The Passing
+    0,0,0,0,0,          // Dark Carnival
+    0,0,0,0,            // Swamp Fever
+    0,0,0,0,0,          // Hard Rain
+    0,0,0,0,0,          // The Parish
+    0,0,0,              // The Sacrifice
+    0,0,0,0,0,          // No Mercy
+    0,0,                // Crash Course
+    0,0,0,0,0,          // Death Toll
+    0,0,0,0,0,          // Dead Air
+    0,0,0,0,0,          // Blood Harvest
+    0,0,0,0,            // Cold Stream
+    0,0,                // The Last Stand
+};
+
+// ─── Plugin globals ───────────────────────────────────────────────────────────
 ConVar g_hFinaleEscapeBonus;
 
 // Bonuses are stored per half so both rounds are available when L4D_OnSetCampaignScores fires.
@@ -12,6 +165,9 @@ ConVar g_hFinaleEscapeBonus;
 // m_bInSecondHalfOfRound == 1 → second half → logical team B → scoreB
 int g_iBonusFirstHalf  = 0;
 int g_iBonusSecondHalf = 0;
+
+StringMap g_hMapLookup;    // map filename → flat index into the data arrays above
+int g_iCurrentMapIdx = -1; // set in OnMapStart; -1 = unrecognized/custom map
 
 public Plugin myinfo =
 {
@@ -27,12 +183,60 @@ public void OnPluginStart()
     g_hFinaleEscapeBonus = CreateConVar("versus_finale_escape_bonus", "200", "Bonus points for each survivor that escapes in Versus Mode.", FCVAR_NOTIFY, true, 0.0, true, 1000.0);
     RegConsoleCmd("debug_score", Cmd_DebugScore, "Prints various game rule scores for debugging.");
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
+    BuildMapLookup();
 }
 
 public void OnMapStart()
 {
     g_iBonusFirstHalf  = 0;
     g_iBonusSecondHalf = 0;
+
+    char mapName[64];
+    GetCurrentMap(mapName, sizeof(mapName));
+    if (!g_hMapLookup.GetValue(mapName, g_iCurrentMapIdx))
+        g_iCurrentMapIdx = -1;
+}
+
+void BuildMapLookup()
+{
+    g_hMapLookup = new StringMap();
+    int total = sizeof(g_sMapIds);
+    for (int i = 0; i < total; i++)
+        g_hMapLookup.SetValue(g_sMapIds[i], i);
+}
+
+// Returns the maximum score either team can still earn on maps at or after fromMapIdx
+// within campaign. Adds native distance score plus the plugin's finale bonus
+// (4 survivors × ConVar value) for each finale map in range.
+int GetMaxRemainingScore(int fromMapIdx, int campaign)
+{
+    int total = sizeof(g_sMapIds);
+    int maxScore = 0;
+    for (int i = fromMapIdx; i < total && g_iMapCampaign[i] == campaign; i++)
+    {
+        maxScore += g_iMapMaxNative[i];
+        if (g_bMapIsFinal[i])
+            maxScore += 4 * g_hFinaleEscapeBonus.IntValue;
+    }
+    return maxScore;
+}
+
+// Prints whether the trailing team can still mathematically catch up given the
+// maximum score available on all remaining maps in this campaign.
+void CheckUnderdogCatchup(int scoreA, int scoreB)
+{
+    if (g_iCurrentMapIdx < 0)
+        return;
+
+    int deficit = scoreA > scoreB ? scoreA - scoreB : scoreB - scoreA;
+    int campaign = g_iMapCampaign[g_iCurrentMapIdx];
+    // +1: the round that just finished is already reflected in scoreA/scoreB.
+    int maxRemaining = GetMaxRemainingScore(g_iCurrentMapIdx + 1, campaign);
+
+    if (deficit > maxRemaining)
+        PrintToChatAll("[L4D2] Comeback is no longer possible. Deficit: %d, Max remaining: %d.", deficit, maxRemaining);
+    else
+        PrintToChatAll("[L4D2] Trailing team can still catch up. Deficit: %d, Max remaining: %d.", deficit, maxRemaining);
 }
 
 // DID NOT WORK: adding bonus directly to m_iVersusDistancePerSurvivor on vehicle_leaving
@@ -77,18 +281,23 @@ public void Event_FinaleVehicleLeaving(Event event, const char[] name, bool dont
 // before the scoreboard is displayed, so both the winner determination and display are correct.
 public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
 {
-    if (g_iBonusFirstHalf == 0 && g_iBonusSecondHalf == 0)
-        return Plugin_Continue;
+    Action result = Plugin_Continue;
 
-    scoreA += g_iBonusFirstHalf;
-    scoreB += g_iBonusSecondHalf;
+    if (g_iBonusFirstHalf != 0 || g_iBonusSecondHalf != 0)
+    {
+        scoreA += g_iBonusFirstHalf;
+        scoreB += g_iBonusSecondHalf;
 
-    PrintToChatAll("[L4D2 Debug] Applied finale bonus — Team A: +%d, Team B: +%d",
-        g_iBonusFirstHalf, g_iBonusSecondHalf);
+        PrintToChatAll("[L4D2 Debug] Applied finale bonus — Team A: +%d, Team B: +%d",
+            g_iBonusFirstHalf, g_iBonusSecondHalf);
 
-    g_iBonusFirstHalf  = 0;
-    g_iBonusSecondHalf = 0;
-    return Plugin_Changed;
+        g_iBonusFirstHalf  = 0;
+        g_iBonusSecondHalf = 0;
+        result = Plugin_Changed;
+    }
+
+    CheckUnderdogCatchup(scoreA, scoreB);
+    return result;
 }
 
 public Action Cmd_DebugScore(int client, int args)
