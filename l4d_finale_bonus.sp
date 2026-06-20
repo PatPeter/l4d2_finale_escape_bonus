@@ -181,7 +181,7 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
-    g_hFinaleEscapeBonus = CreateConVar("versus_finale_escape_bonus", "200", "Bonus points for each survivor that escapes in Versus Mode.", FCVAR_NOTIFY, true, 0.0, true, 1000.0);
+    g_hFinaleEscapeBonus = CreateConVar("versus_finale_escape_bonus", "175", "Bonus points for each survivor that escapes in Versus Mode (game adds an additional 25).", FCVAR_NOTIFY, true, 0.0, true, 1000.0);
     RegConsoleCmd("debug_score", Cmd_DebugScore, "Prints various game rule scores for debugging.");
     HookEvent("round_start", Event_RoundStart, EventHookMode_Post);
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
