@@ -179,13 +179,13 @@ public Plugin myinfo =
     name = "L4D2 Finale Escape Bonus",
     author = "Nicholas Solin a.k.a. PatPeter",
     description = "Awards configurable bonus points to the correct Survivor team in Versus Mode.",
-    version = "v3.3",
+    version = "v4.0",
     url = ""
 };
 
 public void OnPluginStart()
 {
-    g_hFinaleEscapeBonus = CreateConVar("versus_finale_escape_bonus", "175", "Bonus points for each survivor that escapes in Versus Mode (game adds an additional 25).", FCVAR_NOTIFY, true, 0.0, true, 1000.0);
+    g_hFinaleEscapeBonus = CreateConVar("versus_finale_escape_bonus_pct", "0.25", "Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; game adds 25 pts on top).", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     RegConsoleCmd("debug_score", Cmd_DebugScore, "Prints various game rule scores for debugging.");
     HookEvent("round_start", Event_RoundStart, EventHookMode_Post);
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
@@ -224,7 +224,7 @@ int GetMaxRemainingScore(int fromMapIdx, int campaign)
     {
         maxScore += g_iMapMaxNative[i];
         if (g_bMapIsFinal[i])
-            maxScore += 4 * g_hFinaleEscapeBonus.IntValue;
+            maxScore += 4 * RoundToFloor(float(g_iMapMaxNative[i]) * g_hFinaleEscapeBonus.FloatValue);
     }
     return maxScore;
 }
@@ -281,7 +281,7 @@ public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
     {
         nativeTotal += g_iMapMaxNative[i];
         if (g_bMapIsFinal[i])
-            bonusTotal += 4 * g_hFinaleEscapeBonus.IntValue;
+            bonusTotal += 4 * RoundToFloor(float(g_iMapMaxNative[i]) * g_hFinaleEscapeBonus.FloatValue);
     }
 
     PrintToChatAll("[Escape Bonus] Max campaign score: %d pts (%d map + %d escape bonus)",
@@ -352,7 +352,8 @@ public void Event_FinaleVehicleLeaving(Event event, const char[] name, bool dont
         return;
     }
 
-    int bonus = survivorCount * g_hFinaleEscapeBonus.IntValue;
+    int bonusPerSurvivor = RoundToFloor(float(g_iMapMaxNative[g_iCurrentMapIdx]) * g_hFinaleEscapeBonus.FloatValue);
+    int bonus = survivorCount * bonusPerSurvivor;
     int isSecondHalf = GameRules_GetProp("m_bInSecondHalfOfRound");
 
     if (isSecondHalf == 0)

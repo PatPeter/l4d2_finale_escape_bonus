@@ -32,7 +32,7 @@ The plugin hooks two game events and uses a delayed timer to apply the score:
 
 | ConVar | Default | Range | Purpose |
 |---|---|---|---|
-| `versus_finale_escape_bonus` | `200` | 0–1000 | Bonus points per escaped survivor |
+| `versus_finale_escape_bonus_pct` | `0.25` | 0.0–1.0 | Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; e.g. 800-pt map -> 200 pts/survivor; game adds 25 pts on top) |
 
 ### Debug Command
 
