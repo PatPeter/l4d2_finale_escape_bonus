@@ -168,6 +168,7 @@ int g_iBonusSecondHalf = 0;
 
 StringMap g_hMapLookup;    // map filename → flat index into the data arrays above
 int g_iCurrentMapIdx = -1; // set in OnMapStart; -1 = unrecognized/custom map
+bool g_bCampaignIntroShown = false;
 
 public Plugin myinfo =
 {
@@ -182,6 +183,7 @@ public void OnPluginStart()
 {
     g_hFinaleEscapeBonus = CreateConVar("versus_finale_escape_bonus", "200", "Bonus points for each survivor that escapes in Versus Mode.", FCVAR_NOTIFY, true, 0.0, true, 1000.0);
     RegConsoleCmd("debug_score", Cmd_DebugScore, "Prints various game rule scores for debugging.");
+    HookEvent("round_start", Event_RoundStart, EventHookMode_Post);
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
     BuildMapLookup();
 }
@@ -190,6 +192,7 @@ public void OnMapStart()
 {
     g_iBonusFirstHalf  = 0;
     g_iBonusSecondHalf = 0;
+    g_bCampaignIntroShown = false;
 
     char mapName[64];
     GetCurrentMap(mapName, sizeof(mapName));
@@ -236,9 +239,89 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool isSecondHalf)
     int maxRemaining = GetMaxRemainingScore(fromIdx, campaign);
 
     if (deficit > maxRemaining)
-        PrintToChatAll("[L4D2] Comeback is no longer possible. Deficit: %d, Max remaining: %d.", deficit, maxRemaining);
+        PrintToChatAll("[Escape Bonus] Comeback is no longer possible. Deficit: %d, Max remaining: %d.", deficit, maxRemaining);
     else
-        PrintToChatAll("[L4D2] Trailing team can still catch up. Deficit: %d, Max remaining: %d.", deficit, maxRemaining);
+        PrintToChatAll("[Escape Bonus] Trailing team can still catch up. Deficit: %d, Max remaining: %d.", deficit, maxRemaining);
+}
+
+bool IsFirstMapOfCampaign()
+{
+    if (g_iCurrentMapIdx < 0) return false;
+    return (g_iCurrentMapIdx == 0 || g_iMapCampaign[g_iCurrentMapIdx - 1] != g_iMapCampaign[g_iCurrentMapIdx]);
+}
+
+bool IsLastMapOfCampaign()
+{
+    if (g_iCurrentMapIdx < 0) return false;
+    int next = g_iCurrentMapIdx + 1;
+    int total = sizeof(g_sMapIds);
+    return (next >= total || g_iMapCampaign[next] != g_iMapCampaign[g_iCurrentMapIdx]);
+}
+
+public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
+{
+    if (g_bCampaignIntroShown || g_iCurrentMapIdx < 0 || !IsFirstMapOfCampaign())
+        return;
+
+    g_bCampaignIntroShown = true;
+
+    int campaign = g_iMapCampaign[g_iCurrentMapIdx];
+    int total = sizeof(g_sMapIds);
+    int firstIdx = g_iCurrentMapIdx;
+    while (firstIdx > 0 && g_iMapCampaign[firstIdx - 1] == campaign)
+        firstIdx--;
+
+    int nativeTotal = 0;
+    int bonusTotal  = 0;
+    for (int i = firstIdx; i < total && g_iMapCampaign[i] == campaign; i++)
+    {
+        nativeTotal += g_iMapMaxNative[i];
+        if (g_bMapIsFinal[i])
+            bonusTotal += 4 * g_hFinaleEscapeBonus.IntValue;
+    }
+
+    PrintToChatAll("[Escape Bonus] Max campaign score: %d pts (%d map + %d escape bonus)",
+        nativeTotal + bonusTotal, nativeTotal, bonusTotal);
+}
+
+void AnnounceWinner(int scoreA, int scoreB)
+{
+    if (scoreA == scoreB)
+    {
+        PrintToChatAll("[Escape Bonus] Campaign over — tie! Final score: %d - %d", scoreA, scoreB);
+        return;
+    }
+
+    bool areTeamsFlipped = view_as<bool>(GameRules_GetProp("m_bAreTeamsFlipped"));
+    bool teamAWins = scoreA > scoreB;
+
+    // Logical team 0 → physical team 2 when not flipped, team 3 when flipped.
+    int winningPhysTeam;
+    if (teamAWins)
+        winningPhysTeam = areTeamsFlipped ? 3 : 2;
+    else
+        winningPhysTeam = areTeamsFlipped ? 2 : 3;
+
+    int winScore  = teamAWins ? scoreA : scoreB;
+    int loseScore = teamAWins ? scoreB : scoreA;
+
+    PrintToChatAll("[Escape Bonus] Campaign over! Final score: %d - %d",  winScore, loseScore);
+
+    char playerList[512];
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (!IsClientInGame(i) || IsFakeClient(i)) continue;
+        if (GetClientTeam(i) != winningPhysTeam) continue;
+
+        char playerName[MAX_NAME_LENGTH];
+        GetClientName(i, playerName, sizeof(playerName));
+        if (playerList[0] != '\0')
+            StrCat(playerList, sizeof(playerList), ", ");
+        StrCat(playerList, sizeof(playerList), playerName);
+    }
+
+    if (playerList[0] != '\0')
+        PrintToChatAll("[Escape Bonus] Winners (%d pts): %s", winScore, playerList);
 }
 
 // DID NOT WORK: adding bonus directly to m_iVersusDistancePerSurvivor on vehicle_leaving
@@ -261,7 +344,7 @@ public void Event_FinaleVehicleLeaving(Event event, const char[] name, bool dont
     int survivorCount = event.GetInt("survivorcount");
     if (survivorCount <= 0)
     {
-        PrintToServer("[L4D2 Debug] No survivors escaped.");
+        PrintToServer("[Escape Bonus] No survivors escaped.");
         return;
     }
 
@@ -273,7 +356,7 @@ public void Event_FinaleVehicleLeaving(Event event, const char[] name, bool dont
     else
         g_iBonusSecondHalf = bonus;
 
-    PrintToChatAll("[L4D2 Debug] Survivors escaped: %d. Finale bonus stored: %d (half: %d)",
+    PrintToChatAll("[Escape Bonus] Survivors escaped: %d. Finale bonus stored: %d (half: %d)",
         survivorCount, bonus, isSecondHalf);
 }
 
@@ -290,7 +373,7 @@ public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
         scoreA += g_iBonusFirstHalf;
         scoreB += g_iBonusSecondHalf;
 
-        PrintToChatAll("[L4D2 Debug] Applied finale bonus — Team A: +%d, Team B: +%d",
+        PrintToChatAll("[Escape Bonus] Applied finale bonus — Team A: +%d, Team B: +%d",
             g_iBonusFirstHalf, g_iBonusSecondHalf);
 
         g_iBonusFirstHalf  = 0;
@@ -300,6 +383,10 @@ public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
 
     bool isSecondHalf = GameRules_GetProp("m_bInSecondHalfOfRound") == 1;
     CheckUnderdogCatchup(scoreA, scoreB, isSecondHalf);
+
+    if (isSecondHalf && IsLastMapOfCampaign())
+        AnnounceWinner(scoreA, scoreB);
+
     return result;
 }
 
@@ -307,14 +394,14 @@ public Action Cmd_DebugScore(int client, int args)
 {
     if (args < 1)
     {
-        ReplyToCommand(client, "[L4D2 Debug] Usage: sm_debug_score m_iSurvivorScore/m_iCampaignScore/m_iChapterScore/m_iChapterDamage/m_iScavengeTeamScore/m_iScavengeMatchScore/m_flTeamRoundTime/m_iVersusDistancePerSurvivor/m_iVersusSurvivorDeathDistance/m_iVersusSurvivalMultiplier/m_iVersusDefibsUsed/m_bInIntro/m_flRoundStartTime/m_flRoundEndTime/m_flAccumulatedTime/m_nRoundNumber/m_nRoundLimit/m_iWinningTeamNumber/m_flTeamBestRoundTime/m_flRoundDuration/m_nScavengeItemsRemaining/m_nScavengeItemsGoal/m_bAreTeamsFlipped/m_bInSecondHalfOfRound/m_bIsTransitioningToNextMap/m_bIsVersusVoteRestarting/m_iSacrificeEscapees");
+        ReplyToCommand(client, "[Escape Bonus] Usage: sm_debug_score m_iSurvivorScore/m_iCampaignScore/m_iChapterScore/m_iChapterDamage/m_iScavengeTeamScore/m_iScavengeMatchScore/m_flTeamRoundTime/m_iVersusDistancePerSurvivor/m_iVersusSurvivorDeathDistance/m_iVersusSurvivalMultiplier/m_iVersusDefibsUsed/m_bInIntro/m_flRoundStartTime/m_flRoundEndTime/m_flAccumulatedTime/m_nRoundNumber/m_nRoundLimit/m_iWinningTeamNumber/m_flTeamBestRoundTime/m_flRoundDuration/m_nScavengeItemsRemaining/m_nScavengeItemsGoal/m_bAreTeamsFlipped/m_bInSecondHalfOfRound/m_bIsTransitioningToNextMap/m_bIsVersusVoteRestarting/m_iSacrificeEscapees");
         return Plugin_Handled;
     }
 
     char propName[64];
     GetCmdArg(1, propName, sizeof(propName));
 
-    PrintToServer("[L4D2 Debug] Fetching GameRules property: %s", propName);
+    PrintToServer("[Escape Bonus] Fetching GameRules property: %s", propName);
 
     if (StrEqual(propName, "m_flTeamRoundTime") || StrEqual(propName, "m_flRoundStartTime") ||
         StrEqual(propName, "m_flRoundEndTime") || StrEqual(propName, "m_flAccumulatedTime") ||
@@ -339,7 +426,7 @@ public Action Cmd_DebugScore(int client, int args)
         DebugPrintProp(propName, count);
     }
 
-    PrintToServer("[L4D2 Debug] Debugging of %s complete.", propName);
+    PrintToServer("[Escape Bonus] Debugging of %s complete.", propName);
     return Plugin_Handled;
 }
 
@@ -348,7 +435,7 @@ void DebugPrintProp(const char[] propName, int count)
     for (int i = 0; i < count; i++)
     {
         int value = GameRules_GetProp(propName, 4, i);
-        PrintToServer("[L4D2 Debug] %s[%d] = %d", propName, i, value);
+        PrintToServer("[Escape Bonus] %s[%d] = %d", propName, i, value);
     }
 }
 
@@ -357,6 +444,6 @@ void DebugPrintPropFloat(const char[] propName, int count)
     for (int i = 0; i < count; i++)
     {
         float value = GameRules_GetPropFloat(propName, i);
-        PrintToServer("[L4D2 Debug] %s[%d] = %f", propName, i, value);
+        PrintToServer("[Escape Bonus] %s[%d] = %f", propName, i, value);
     }
 }
