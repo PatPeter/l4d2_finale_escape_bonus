@@ -168,7 +168,11 @@ int g_iBonusSecondHalf = 0;
 
 StringMap g_hMapLookup;    // map filename → flat index into the data arrays above
 int g_iCurrentMapIdx = -1; // set in OnMapStart; -1 = unrecognized/custom map
-bool g_bCampaignIntroShown = false;
+bool g_bCampaignIntroShown    = false;
+// L4D_OnSetCampaignScores fires 3 times per map: end of round 1, the round 1->2
+// transition (isSecondHalf already 1 but team B hasn't played yet), and end of round 2.
+// This flag is set on the transition call so the end-of-round-2 call can be identified.
+bool g_bRound2TransitionSeen  = false;
 
 public Plugin myinfo =
 {
@@ -190,9 +194,10 @@ public void OnPluginStart()
 
 public void OnMapStart()
 {
-    g_iBonusFirstHalf  = 0;
-    g_iBonusSecondHalf = 0;
-    g_bCampaignIntroShown = false;
+    g_iBonusFirstHalf       = 0;
+    g_iBonusSecondHalf      = 0;
+    g_bCampaignIntroShown   = false;
+    g_bRound2TransitionSeen = false;
 
     char mapName[64];
     GetCurrentMap(mapName, sizeof(mapName));
@@ -226,16 +231,15 @@ int GetMaxRemainingScore(int fromMapIdx, int campaign)
 
 // Prints whether the trailing team can still mathematically catch up given the
 // maximum score available on all remaining maps in this campaign.
-void CheckUnderdogCatchup(int scoreA, int scoreB, bool isSecondHalf)
+void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap)
 {
     if (g_iCurrentMapIdx < 0)
         return;
 
     int deficit = scoreA > scoreB ? scoreA - scoreB : scoreB - scoreA;
     int campaign = g_iMapCampaign[g_iCurrentMapIdx];
-    // First half: trailing team hasn't played the current map yet, so include it in remaining.
-    // Second half: both teams have played the current map, so start from the next map.
-    int fromIdx = isSecondHalf ? g_iCurrentMapIdx + 1 : g_iCurrentMapIdx;
+    // Include the current map in remaining score until team B has actually finished it.
+    int fromIdx = teamBDoneWithCurrentMap ? g_iCurrentMapIdx + 1 : g_iCurrentMapIdx;
     int maxRemaining = GetMaxRemainingScore(fromIdx, campaign);
 
     if (deficit > maxRemaining)
@@ -382,9 +386,16 @@ public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
     }
 
     bool isSecondHalf = GameRules_GetProp("m_bInSecondHalfOfRound") == 1;
-    CheckUnderdogCatchup(scoreA, scoreB, isSecondHalf);
 
-    if (isSecondHalf && IsLastMapOfCampaign())
+    // L4D_OnSetCampaignScores fires 3x per map. The first isSecondHalf=true call is the
+    // round 1->2 transition (team B hasn't played yet); the second is the true end of round 2.
+    bool teamBDoneWithCurrentMap = isSecondHalf && g_bRound2TransitionSeen;
+    if (isSecondHalf && !g_bRound2TransitionSeen)
+        g_bRound2TransitionSeen = true;
+
+    CheckUnderdogCatchup(scoreA, scoreB, teamBDoneWithCurrentMap);
+
+    if (teamBDoneWithCurrentMap && IsLastMapOfCampaign())
         AnnounceWinner(scoreA, scoreB);
 
     return result;
