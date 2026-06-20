@@ -224,8 +224,7 @@ int GetMaxRemainingScore(int fromMapIdx, int campaign)
     return maxScore;
 }
 
-// Prints whether the 
- can still mathematically catch up given the
+// Prints whether the trailing team can still mathematically catch up given the
 // maximum score available on all remaining maps in this campaign.
 void CheckUnderdogCatchup(int scoreA, int scoreB, bool isSecondHalf)
 {
@@ -289,7 +288,7 @@ void AnnounceWinner(int scoreA, int scoreB)
 {
     if (scoreA == scoreB)
     {
-        PrintToChatAll("[Escape Bonus] Campaign over — tie! Final score: %d - %d", scoreA, scoreB);
+        PrintToChatAll("[Escape Bonus] Campaign over - tie! Final score: %d - %d", scoreA, scoreB);
         return;
     }
 
@@ -374,7 +373,7 @@ public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
         scoreA += g_iBonusFirstHalf;
         scoreB += g_iBonusSecondHalf;
 
-        PrintToChatAll("[Escape Bonus] Applied finale bonus — Team A: +%d, Team B: +%d",
+        PrintToChatAll("[Escape Bonus] Applied finale bonus - Team A: +%d, Team B: +%d",
             g_iBonusFirstHalf, g_iBonusSecondHalf);
 
         g_iBonusFirstHalf  = 0;
