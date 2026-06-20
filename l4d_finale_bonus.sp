@@ -141,20 +141,20 @@ static const bool g_bMapIsFinal[] = {
 // Populate with: debug_score m_iVersusDistancePerSurvivor after a perfect run, then sum
 // the 4 per-survivor values. All zeros until measured in-game.
 static const int g_iMapMaxNative[] = {
-    500,600,700,800,     // Dead Center
-    500,600,700,         // The Passing
-    400,500,600,700,800, // Dark Carnival
-    500,600,700,800,     // Swamp Fever
-    400,500,600,700,800, // Hard Rain
-    400,500,600,700,800, // The Parish
-    500,600,700,         // The Sacrifice
-    400,500,600,700,800, // No Mercy
-    500,600,             // Crash Course
-    400,500,600,700,800, // Death Toll
-    400,500,600,700,800, // Dead Air
-    400,500,600,700,800, // Blood Harvest
-    500,600,700,800,     // Cold Stream
-    800,1000,            // The Last Stand
+    500,600,700,800,     // Dead Center    // 2600
+    500,600,700,         // The Passing    // 1800
+    400,500,600,700,800, // Dark Carnival  // 3000
+    500,600,700,800,     // Swamp Fever    // 2600
+    400,500,600,700,800, // Hard Rain      // 3000
+    400,500,600,700,800, // The Parish     // 3000
+    500,600,700,         // The Sacrifice  // 1800
+    400,500,600,700,800, // No Mercy       // 3000
+    500,600,             // Crash Course   // 1100
+    400,500,600,700,800, // Death Toll     // 3000
+    400,500,600,700,800, // Dead Air       // 3000
+    400,500,600,700,800, // Blood Harvest  // 3000
+    500,600,700,800,     // Cold Stream    // 2600
+    800,1000,            // The Last Stand // 1800
 };
 
 // ─── Plugin globals ───────────────────────────────────────────────────────────
@@ -224,7 +224,8 @@ int GetMaxRemainingScore(int fromMapIdx, int campaign)
     return maxScore;
 }
 
-// Prints whether the trailing team can still mathematically catch up given the
+// Prints whether the 
+ can still mathematically catch up given the
 // maximum score available on all remaining maps in this campaign.
 void CheckUnderdogCatchup(int scoreA, int scoreB, bool isSecondHalf)
 {
