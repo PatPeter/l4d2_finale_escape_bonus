@@ -4,43 +4,84 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a SourceMod plugin for Left 4 Dead / Left 4 Dead 2 written in SourcePawn. It awards configurable bonus points to the correct Survivor team in Versus Mode when survivors escape during a finale.
+This is a SourceMod plugin for Left 4 Dead 2 written in SourcePawn. It awards configurable bonus points to the correct Survivor team in Versus Mode when survivors escape during a finale.
+
+## Repository Structure
+
+The repository replicates a full SourceMod installation (as deployed on the game server) with left4dhooks included:
+
+```
+addons/
+  sourcemod/
+    plugins/          <- compiled .smx files live here
+    scripting/
+      include/        <- SourceMod SDK + left4dhooks .inc files
+      l4d2_finale_escape_bonus.sp   <- the plugin source (the only tracked .sp file)
+```
+
+The left4dhooks include files (`left4dhooks.inc`, `left4dhooks_stocks.inc`, etc.) are already present in `addons/sourcemod/scripting/include/`, so no extra include path flags are needed when compiling.
 
 ## Build
 
-Compile with the SourcePawn compiler (`spcomp`), which ships with SourceMod:
+Run the compiler from `addons/sourcemod/scripting/` with the plugin filename as the only argument:
 
 ```
-spcomp l4d_finale_bonus.sp
+./spcomp64 l4d2_finale_escape_bonus.sp
 ```
 
-Output is `l4d_finale_bonus.smx`, which is dropped into `addons/sourcemod/plugins/` on the game server.
-
-The includes `<sourcemod>` and `<sdktools>` are provided by the SourceMod SDK — ensure the SourceMod include path is on the compiler's search path (typically via `-i path/to/addons/sourcemod/scripting/include`).
+This produces `l4d2_finale_escape_bonus.smx` in the same directory. **Move it to `addons/sourcemod/plugins/` immediately after compilation.** Never leave an `.smx` file in the scripting folder.
 
 ## Plugin Architecture
 
-The plugin hooks two game events and uses a delayed timer to apply the score:
+### Events and hooks
 
-1. **`finale_vehicle_leaving`** — fires when the rescue vehicle departs. Reads `survivorcount` from the event and stores `g_FinalEscapeBonus = survivorCount * convar_value`. Also captures `g_SurvivorTeamIndex` (0 or 1) via `m_bInSecondHalfOfRound`.
+1. **`round_start`** -- fires when a round begins. On the first round of the first map in a
+   campaign, schedules a 10-second timer (`Timer_CampaignIntro`) to print the campaign's maximum
+   possible score to chat (native map total + escape bonus total).
 
-2. **`round_end`** — fires at round end. Schedules a 5-second timer (`ApplyFinaleBonusScore`) to let the engine finish its own score calculations before the plugin writes the bonus.
+2. **`finale_vehicle_leaving`** -- fires when the rescue vehicle departs. Computes
+   `bonusPerSurvivor = floor(finaleMapNativeMax * pct)` and stores the total bonus in
+   `g_iBonusFirstHalf` or `g_iBonusSecondHalf` depending on `m_bInSecondHalfOfRound`.
 
-3. **`ApplyFinaleBonusScore` (timer)** — applies the stored bonus to `m_iChapterScore` via `GameRules_SetProp`. The team index written to is the *opposite* of `g_SurvivorTeamIndex` due to how `m_iChapterScore` is indexed.
+3. **`L4D_OnSetCampaignScores`** (left4dhooks forward) -- fires 3 times per map: end of round 1,
+   the round 1->2 transition, and end of round 2. The plugin:
+   - Applies stored bonuses to `scoreA`/`scoreB` on the first firing that has both values set.
+   - Uses `g_bRound2TransitionSeen` to distinguish the transition call (team B hasn't played yet)
+     from the true end-of-round-2 call.
+   - Calls `CheckUnderdogCatchup` to print whether the trailing team can still catch up.
+   - Calls `AnnounceWinner` on the last map of the campaign after round 2 is complete.
+
+### Score calculation
+
+- **`GetMaxRemainingScore(fromMapIdx, campaign)`** -- sums native map scores plus escape bonuses
+  for all maps in the campaign starting at `fromMapIdx`. Used by `CheckUnderdogCatchup`.
+- **`CheckUnderdogCatchup(scoreA, scoreB, teamBDoneWithCurrentMap)`** -- prints catchup status.
+  When `teamBDoneWithCurrentMap` is false (team B still has the current map to play), the current
+  map is included in the remaining score ceiling.
+- **`IsFirstMapOfCampaign()` / `IsLastMapOfCampaign()`** -- derived from `g_iMapCampaign[]` data
+  array; do not rely on left4dhooks natives for this.
 
 ### Key ConVar
 
 | ConVar | Default | Range | Purpose |
 |---|---|---|---|
-| `versus_finale_escape_bonus_pct` | `0.25` | 0.0–1.0 | Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; e.g. 800-pt map -> 200 pts/survivor; game adds 25 pts on top) |
+| `versus_finale_escape_bonus_pct` | `0.25` | 0.0-1.0 | Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; e.g. 800-pt map -> 200 pts/survivor; game adds 25 pts on top) |
 
 ### Debug Command
 
-`debug_score <prop>` — prints raw `GameRules` property values to server console. Supports all major Versus/Scavenge score props (see the `Cmd_DebugScore` handler for the full list).
+`debug_score <prop>` -- prints raw `GameRules` property values to server console. Supports all
+major Versus/Scavenge score props (see `Cmd_DebugScore` for the full list).
 
 ## SourcePawn Notes
 
-- `#pragma semicolon 1` enforces semicolons — all statements must be terminated.
-- `GameRules_GetProp` / `GameRules_SetProp` take `(propName, size, arrayIndex)`. For scalar props use `arrayIndex = 0`; for team-indexed arrays use `0` or `1`.
-- **The plugin version string must be updated with every change.** SourceMod compares the version field when deciding whether to reload a plugin; if the version is unchanged, the server will not load the new binary. Increment the version (e.g. `"1.4"` -> `"1.5"`) as part of every edit session before handing the file back.
-- **Never use non-ASCII (Unicode) characters anywhere in `.sp` files** — not in string literals, not in comments. The SourcePawn compiler on Linux does not handle multi-byte UTF-8 sequences reliably; em dashes, arrows, multiplication signs, and similar characters cause parse errors or silent corruption. Use only plain ASCII: `--` instead of `—`, `->` instead of `→`, `x` instead of `×`, etc.
+- `#pragma semicolon 1` enforces semicolons -- all statements must be terminated.
+- `GameRules_GetProp` / `GameRules_SetProp` take `(propName, size, arrayIndex)`. For scalar props
+  use `arrayIndex = 0`; for team-indexed arrays use `0` or `1`.
+- **The plugin version string must be updated with every change.** SourceMod compares the version
+  field when deciding whether to reload a plugin; if the version is unchanged, the server will not
+  load the new binary. Increment the version (e.g. `"3.4"` -> `"3.5"`) as part of every edit
+  session before handing the file back.
+- **Never use non-ASCII (Unicode) characters anywhere in `.sp` files** -- not in string literals,
+  not in comments. The SourcePawn compiler on Linux does not handle multi-byte UTF-8 sequences
+  reliably. Use only plain ASCII: `--` for an em dash, `->` for an arrow, `x` for a
+  multiplication sign, straight quotes instead of curly quotes, etc.
