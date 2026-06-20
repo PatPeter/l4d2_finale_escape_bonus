@@ -141,20 +141,20 @@ static const bool g_bMapIsFinal[] = {
 // Populate with: debug_score m_iVersusDistancePerSurvivor after a perfect run, then sum
 // the 4 per-survivor values. All zeros until measured in-game.
 static const int g_iMapMaxNative[] = {
-    0,0,0,0,            // Dead Center
-    0,0,0,              // The Passing
-    0,0,0,0,0,          // Dark Carnival
-    0,0,0,0,            // Swamp Fever
-    0,0,0,0,0,          // Hard Rain
-    0,0,0,0,0,          // The Parish
-    0,0,0,              // The Sacrifice
-    0,0,0,0,0,          // No Mercy
-    0,0,                // Crash Course
-    0,0,0,0,0,          // Death Toll
-    0,0,0,0,0,          // Dead Air
-    0,0,0,0,0,          // Blood Harvest
-    0,0,0,0,            // Cold Stream
-    0,0,                // The Last Stand
+    500,600,700,800,     // Dead Center
+    500,600,700,         // The Passing
+    400,500,600,700,800, // Dark Carnival
+    500,600,700,800,     // Swamp Fever
+    400,500,600,700,800, // Hard Rain
+    400,500,600,700,800, // The Parish
+    500,600,700,         // The Sacrifice
+    400,500,600,700,800, // No Mercy
+    500,600,             // Crash Course
+    400,500,600,700,800, // Death Toll
+    400,500,600,700,800, // Dead Air
+    400,500,600,700,800, // Blood Harvest
+    500,600,700,800,     // Cold Stream
+    800,1000,            // The Last Stand
 };
 
 // ─── Plugin globals ───────────────────────────────────────────────────────────
@@ -171,7 +171,7 @@ int g_iCurrentMapIdx = -1; // set in OnMapStart; -1 = unrecognized/custom map
 
 public Plugin myinfo =
 {
-    name = "L4D/2 Finale Escape Bonus",
+    name = "L4D2 Finale Escape Bonus",
     author = "Nicholas Solin a.k.a. PatPeter",
     description = "Awards configurable bonus points to the correct Survivor team in Versus Mode.",
     version = "1745731716",
