@@ -223,15 +223,17 @@ int GetMaxRemainingScore(int fromMapIdx, int campaign)
 
 // Prints whether the trailing team can still mathematically catch up given the
 // maximum score available on all remaining maps in this campaign.
-void CheckUnderdogCatchup(int scoreA, int scoreB)
+void CheckUnderdogCatchup(int scoreA, int scoreB, bool isSecondHalf)
 {
     if (g_iCurrentMapIdx < 0)
         return;
 
     int deficit = scoreA > scoreB ? scoreA - scoreB : scoreB - scoreA;
     int campaign = g_iMapCampaign[g_iCurrentMapIdx];
-    // +1: the round that just finished is already reflected in scoreA/scoreB.
-    int maxRemaining = GetMaxRemainingScore(g_iCurrentMapIdx + 1, campaign);
+    // First half: trailing team hasn't played the current map yet, so include it in remaining.
+    // Second half: both teams have played the current map, so start from the next map.
+    int fromIdx = isSecondHalf ? g_iCurrentMapIdx + 1 : g_iCurrentMapIdx;
+    int maxRemaining = GetMaxRemainingScore(fromIdx, campaign);
 
     if (deficit > maxRemaining)
         PrintToChatAll("[L4D2] Comeback is no longer possible. Deficit: %d, Max remaining: %d.", deficit, maxRemaining);
@@ -296,7 +298,8 @@ public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
         result = Plugin_Changed;
     }
 
-    CheckUnderdogCatchup(scoreA, scoreB);
+    bool isSecondHalf = GameRules_GetProp("m_bInSecondHalfOfRound") == 1;
+    CheckUnderdogCatchup(scoreA, scoreB, isSecondHalf);
     return result;
 }
 
