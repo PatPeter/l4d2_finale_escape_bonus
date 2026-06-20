@@ -42,5 +42,5 @@ The plugin hooks two game events and uses a delayed timer to apply the score:
 
 - `#pragma semicolon 1` enforces semicolons — all statements must be terminated.
 - `GameRules_GetProp` / `GameRules_SetProp` take `(propName, size, arrayIndex)`. For scalar props use `arrayIndex = 0`; for team-indexed arrays use `0` or `1`.
-- The plugin version string is a Unix timestamp (`1745731716`).
+- **The plugin version string must be updated with every change.** SourceMod compares the version field when deciding whether to reload a plugin; if the version is unchanged, the server will not load the new binary. Increment the version (e.g. `"1.4"` -> `"1.5"`) as part of every edit session before handing the file back.
 - **Never use non-ASCII (Unicode) characters anywhere in `.sp` files** — not in string literals, not in comments. The SourcePawn compiler on Linux does not handle multi-byte UTF-8 sequences reliably; em dashes, arrows, multiplication signs, and similar characters cause parse errors or silent corruption. Use only plain ASCII: `--` instead of `—`, `->` instead of `→`, `x` instead of `×`, etc.

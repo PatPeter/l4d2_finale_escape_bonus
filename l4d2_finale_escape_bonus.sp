@@ -179,7 +179,7 @@ public Plugin myinfo =
     name = "L4D2 Finale Escape Bonus",
     author = "Nicholas Solin a.k.a. PatPeter",
     description = "Awards configurable bonus points to the correct Survivor team in Versus Mode.",
-    version = "1745731716",
+    version = "v3.3",
     url = ""
 };
 
