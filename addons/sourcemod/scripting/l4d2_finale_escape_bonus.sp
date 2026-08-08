@@ -174,12 +174,14 @@ bool g_bCampaignIntroShown    = false;
 // fully complete. Reset to 0 in OnMapStart.
 int g_iRoundsCompletedThisMap = 0;
 
+#define PLUGIN_VERSION "v4.2"
+
 public Plugin myinfo =
 {
     name = "L4D2 Finale Escape Bonus",
     author = "Nicholas Solin a.k.a. PatPeter",
     description = "Awards configurable bonus points to the correct Survivor team in Versus Mode.",
-    version = "v4.1",
+    version = PLUGIN_VERSION,
     url = ""
 };
 
@@ -190,6 +192,13 @@ public void OnPluginStart()
     HookEvent("round_start", Event_RoundStart, EventHookMode_Post);
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
     BuildMapLookup();
+
+    PrintToChatAll("[Escape Bonus] Plugin loaded (%s).", PLUGIN_VERSION);
+}
+
+public void OnPluginEnd()
+{
+    PrintToChatAll("[Escape Bonus] Plugin unloaded (%s).", PLUGIN_VERSION);
 }
 
 public void OnMapStart()

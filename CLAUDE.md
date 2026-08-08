@@ -23,13 +23,21 @@ The left4dhooks include files (`left4dhooks.inc`, `left4dhooks_stocks.inc`, etc.
 
 ## Build
 
-Run the compiler from `addons/sourcemod/scripting/` with the plugin filename as the only argument:
+A Windows-native `spcomp64.exe` is checked into the repo at `addons/sourcemod/scripting/`, so
+compilation doesn't require the game server. Run it from that directory with the plugin filename
+as the only argument:
 
 ```
-./spcomp64 l4d2_finale_escape_bonus.sp
+./spcomp64.exe l4d2_finale_escape_bonus.sp
 ```
 
 This produces `l4d2_finale_escape_bonus.smx` in the same directory. **Move it to `addons/sourcemod/plugins/` immediately after compilation.** Never leave an `.smx` file in the scripting folder.
+
+**Compiler/server version must match.** The local `spcomp64.exe` emits bytecode for whatever
+SourcePawn version it is; if the game server's installed SourceMod is older, the plugin fails to
+load with `Unable to load plugin (unsupported feature set; code is too new)`. If that error shows
+up, the server's SourceMod needs upgrading to match (or exceed) the local compiler's version --
+don't assume it's a code bug first.
 
 ## Plugin Architecture
 
