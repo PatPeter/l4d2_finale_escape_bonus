@@ -169,17 +169,17 @@ int g_iBonusSecondHalf = 0;
 StringMap g_hMapLookup;    // map filename → flat index into the data arrays above
 int g_iCurrentMapIdx = -1; // set in OnMapStart; -1 = unrecognized/custom map
 bool g_bCampaignIntroShown    = false;
-// L4D_OnSetCampaignScores fires 3 times per map: end of round 1, the round 1->2
-// transition (isSecondHalf already 1 but team B hasn't played yet), and end of round 2.
-// This flag is set on the transition call so the end-of-round-2 call can be identified.
-bool g_bRound2TransitionSeen  = false;
+// Incremented in L4D2_OnEndVersusModeRound_Post, which fires once per round (both halves).
+// 1 = round 1 (top) just ended, 2 = round 2 (bottom) just ended -- i.e. the current map is
+// fully complete. Reset to 0 in OnMapStart.
+int g_iRoundsCompletedThisMap = 0;
 
 public Plugin myinfo =
 {
     name = "L4D2 Finale Escape Bonus",
     author = "Nicholas Solin a.k.a. PatPeter",
     description = "Awards configurable bonus points to the correct Survivor team in Versus Mode.",
-    version = "v4.0",
+    version = "v4.1",
     url = ""
 };
 
@@ -194,10 +194,10 @@ public void OnPluginStart()
 
 public void OnMapStart()
 {
-    g_iBonusFirstHalf       = 0;
-    g_iBonusSecondHalf      = 0;
-    g_bCampaignIntroShown   = false;
-    g_bRound2TransitionSeen = false;
+    g_iBonusFirstHalf        = 0;
+    g_iBonusSecondHalf       = 0;
+    g_bCampaignIntroShown    = false;
+    g_iRoundsCompletedThisMap = 0;
 
     char mapName[64];
     GetCurrentMap(mapName, sizeof(mapName));
@@ -229,9 +229,38 @@ int GetMaxRemainingScore(int fromMapIdx, int campaign)
     return maxScore;
 }
 
+// Returns the 1-based position of the current map within its campaign (1 = first map).
+int GetMapOrdinalInCampaign()
+{
+    int campaign = g_iMapCampaign[g_iCurrentMapIdx];
+    int ordinal = 1;
+    for (int i = g_iCurrentMapIdx - 1; i >= 0 && g_iMapCampaign[i] == campaign; i--)
+        ordinal++;
+    return ordinal;
+}
+
+// Writes the English ordinal suffix ("st"/"nd"/"rd"/"th") for n into buffer.
+void GetOrdinalSuffix(int n, char[] buffer, int maxlen)
+{
+    int mod100 = n % 100;
+    if (mod100 >= 11 && mod100 <= 13)
+    {
+        strcopy(buffer, maxlen, "th");
+        return;
+    }
+
+    switch (n % 10)
+    {
+        case 1: strcopy(buffer, maxlen, "st");
+        case 2: strcopy(buffer, maxlen, "nd");
+        case 3: strcopy(buffer, maxlen, "rd");
+        default: strcopy(buffer, maxlen, "th");
+    }
+}
+
 // Prints whether the trailing team can still mathematically catch up given the
 // maximum score available on all remaining maps in this campaign.
-void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap)
+void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, bool isTopHalf)
 {
     if (g_iCurrentMapIdx < 0)
         return;
@@ -242,10 +271,16 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap)
     int fromIdx = teamBDoneWithCurrentMap ? g_iCurrentMapIdx + 1 : g_iCurrentMapIdx;
     int maxRemaining = GetMaxRemainingScore(fromIdx, campaign);
 
+    int ordinal = GetMapOrdinalInCampaign();
+    char suffix[3];
+    GetOrdinalSuffix(ordinal, suffix, sizeof(suffix));
+
     if (deficit > maxRemaining)
-        PrintToChatAll("[Escape Bonus] Comeback is no longer possible. Deficit: %d, Max remaining: %d.", deficit, maxRemaining);
+        PrintToChatAll("[Escape Bonus] %s of the %d%s map. Comeback is no longer possible. Deficit: %d, Max remaining: %d.",
+            isTopHalf ? "Top" : "Bottom", ordinal, suffix, deficit, maxRemaining);
     else
-        PrintToChatAll("[Escape Bonus] Trailing team can still catch up. Deficit: %d, Max remaining: %d.", deficit, maxRemaining);
+        PrintToChatAll("[Escape Bonus] %s of the %d%s map. Trailing team can still catch up. Deficit: %d, Max remaining: %d.",
+            isTopHalf ? "Top" : "Bottom", ordinal, suffix, deficit, maxRemaining);
 }
 
 bool IsFirstMapOfCampaign()
@@ -386,20 +421,30 @@ public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
         result = Plugin_Changed;
     }
 
-    bool isSecondHalf = GameRules_GetProp("m_bInSecondHalfOfRound") == 1;
+    return result;
+}
 
-    // L4D_OnSetCampaignScores fires 3x per map. The first isSecondHalf=true call is the
-    // round 1->2 transition (team B hasn't played yet); the second is the true end of round 2.
-    bool teamBDoneWithCurrentMap = isSecondHalf && g_bRound2TransitionSeen;
-    if (isSecondHalf && !g_bRound2TransitionSeen)
-        g_bRound2TransitionSeen = true;
+// Fired by left4dhooks once per round (both halves), after all score calculations for that
+// round are complete -- including our L4D_OnSetCampaignScores bonus application above, since
+// SetCampaignScores runs as part of EndVersusModeRound's score calculations. This is the
+// reliable "a round just ended" signal that L4D_OnSetCampaignScores itself cannot provide (it
+// only fires once, at the true end of round 2).
+public void L4D2_OnEndVersusModeRound_Post()
+{
+    if (g_iCurrentMapIdx < 0)
+        return;
 
-    CheckUnderdogCatchup(scoreA, scoreB, teamBDoneWithCurrentMap);
+    g_iRoundsCompletedThisMap++;
+    bool teamBDoneWithCurrentMap = g_iRoundsCompletedThisMap >= 2;
+    bool isTopHalf = g_iRoundsCompletedThisMap == 1;
+
+    int scores[2];
+    L4D2_GetVersusCampaignScores(scores);
+
+    CheckUnderdogCatchup(scores[0], scores[1], teamBDoneWithCurrentMap, isTopHalf);
 
     if (teamBDoneWithCurrentMap && IsLastMapOfCampaign())
-        AnnounceWinner(scoreA, scoreB);
-
-    return result;
+        AnnounceWinner(scores[0], scores[1]);
 }
 
 public Action Cmd_DebugScore(int client, int args)
