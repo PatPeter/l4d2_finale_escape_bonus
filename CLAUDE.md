@@ -73,11 +73,14 @@ don't assume it's a code bug first.
 
 ### Key ConVars
 
+All ConVars must use the `finale_escape_bonus_` prefix (derived from the plugin name). Keep this
+table and the one in `README.md` in sync when adding or changing ConVars.
+
 | ConVar | Default | Range | Purpose |
 |---|---|---|---|
-| `versus_finale_escape_catchup_display` | `1` | 0-4 | Where the catch-up message shows (always logged to server console): 0 = nowhere, 1 = all chat, 2 = losing team's chat only ("Your team can still catch up!"), 3 = client consoles only, 4 = all chat + client consoles |
-| `versus_finale_escape_lobby_vote` | `1` | 0-1 | When a comeback becomes impossible (and the campaign isn't already over), call `callvote ReturnToLobby` via `FakeClientCommand` as a human on the trailing team, 5 s after the catch-up message. At most once per map (`g_bLobbyVoteCalled`) |
-| `versus_finale_escape_bonus_pct` | `0.25` | 0.0-1.0 | Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; e.g. 800-pt map -> 200 pts/survivor; game adds 25 pts on top) |
+| `finale_escape_bonus_catchup_display` | `1` | 0-4 | Where the catch-up message shows (always logged to server console): 0 = nowhere, 1 = all chat, 2 = losing team's chat only ("Your team can still catch up!"), 3 = client consoles only, 4 = all chat + client consoles |
+| `finale_escape_bonus_lobby_vote` | `1` | 0-1 | When a comeback becomes impossible (and the campaign isn't already over), call `callvote ReturnToLobby` via `FakeClientCommand` as a human on the trailing team, 5 s after the catch-up message. At most once per map (`g_bLobbyVoteCalled`) |
+| `finale_escape_bonus_pct` | `0.25` | 0.0-1.0 | Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; e.g. 800-pt map -> 200 pts/survivor; game adds 25 pts on top) |
 
 ### Debug Command
 
@@ -94,14 +97,14 @@ major Versus/Scavenge score props (see `Cmd_DebugScore` for the full list).
   load the new binary. Increment the version (e.g. `"3.4"` -> `"3.5"`) as part of every edit
   session before handing the file back.
 - **Chat color codes (L4D2).** Embed these escape sequences in `PrintToChat*` strings. Prefix
-  chat messages with `\x05[Escape Bonus] \x01` to match other plugins' styling.
+  chat messages with `\x05[Finale Escape Bonus] \x01` to match other plugins' styling.
 
   | Code | Color |
   |---|---|
   | `\x01` | Default (white/yellow) -- use to reset after a colored span |
   | `\x03` | Team color of the message author (light green when sent by the server) -- used for the deficit |
   | `\x04` | Orange -- used for the max remaining score |
-  | `\x05` | Olive green -- used for the `[Escape Bonus]` tag |
+  | `\x05` | Olive green -- used for the `[Finale Escape Bonus]` tag |
 
   There is no fixed red; don't try to fake it.
 - **Never use non-ASCII (Unicode) characters anywhere in `.sp` files** -- not in string literals,

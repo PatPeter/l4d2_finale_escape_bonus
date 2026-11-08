@@ -167,7 +167,7 @@ bool g_bLobbyVoteCalled = false;
 
 #define LOBBY_VOTE_DELAY 5.0
 
-// Values for versus_finale_escape_catchup_display.
+// Values for finale_escape_bonus_catchup_display.
 #define CATCHUP_DISPLAY_NONE              0 // server console only
 #define CATCHUP_DISPLAY_CHAT              1 // all chat
 #define CATCHUP_DISPLAY_LOSING_TEAM       2 // chat to the losing team only
@@ -193,7 +193,7 @@ int g_iFinaleIntroShownRound = -1;
 
 #define FINALE_INTRO_DELAY 10.0
 
-#define PLUGIN_VERSION "v4.9"
+#define PLUGIN_VERSION "v5.0"
 
 public Plugin myinfo =
 {
@@ -206,20 +206,20 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
-    g_hFinaleEscapeBonus = CreateConVar("versus_finale_escape_bonus_pct", "0.25", "Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; game adds 25 pts on top).", FCVAR_NOTIFY, true, 0.0, true, 1.0);
-    g_hCatchupDisplay = CreateConVar("versus_finale_escape_catchup_display", "1", "Where to show the catch-up message (always logged to server console). 0 = nowhere, 1 = all chat, 2 = losing team's chat only, 3 = client consoles only, 4 = all chat + client consoles.", FCVAR_NOTIFY, true, 0.0, true, 4.0);
-    g_hLobbyVote = CreateConVar("versus_finale_escape_lobby_vote", "1", "1 = call a ReturnToLobby vote (as a player on the trailing team) when a comeback is no longer possible. 0 = disabled.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_hFinaleEscapeBonus = CreateConVar("finale_escape_bonus_pct", "0.25", "Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; game adds 25 pts on top).", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_hCatchupDisplay = CreateConVar("finale_escape_bonus_catchup_display", "1", "Where to show the catch-up message (always logged to server console). 0 = nowhere, 1 = all chat, 2 = losing team's chat only, 3 = client consoles only, 4 = all chat + client consoles.", FCVAR_NOTIFY, true, 0.0, true, 4.0);
+    g_hLobbyVote = CreateConVar("finale_escape_bonus_lobby_vote", "1", "1 = call a ReturnToLobby vote (as a player on the trailing team) when a comeback is no longer possible. 0 = disabled.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     RegConsoleCmd("debug_score", Cmd_DebugScore, "Prints various game rule scores for debugging.");
     HookEvent("round_start", Event_RoundStart, EventHookMode_Post);
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
     BuildMapLookup();
 
-    PrintToChatAll("\x05[Escape Bonus] \x01Plugin loaded (%s).", PLUGIN_VERSION);
+    PrintToChatAll("\x05[Finale Escape Bonus] \x01Plugin loaded (%s).", PLUGIN_VERSION);
 }
 
 public void OnPluginEnd()
 {
-    PrintToChatAll("\x05[Escape Bonus] \x01Plugin unloaded (%s).", PLUGIN_VERSION);
+    PrintToChatAll("\x05[Finale Escape Bonus] \x01Plugin unloaded (%s).", PLUGIN_VERSION);
 }
 
 public void OnMapStart()
@@ -310,10 +310,10 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, 
     bool canCatchUp = deficit <= maxRemaining;
     char message[254];
     if (deficit == 0)
-        Format(message, sizeof(message), "\x05[Escape Bonus] \x01%s of the %d%s map. Teams are tied. Max remaining: \x04%d\x01.",
+        Format(message, sizeof(message), "\x05[Finale Escape Bonus] \x01%s of the %d%s map. Teams are tied. Max remaining: \x04%d\x01.",
             isTopHalf ? "Top" : "Bottom", ordinal, suffix, maxRemaining);
     else
-        Format(message, sizeof(message), "\x05[Escape Bonus] \x01%s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
+        Format(message, sizeof(message), "\x05[Finale Escape Bonus] \x01%s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
             isTopHalf ? "Top" : "Bottom", ordinal, suffix,
             canCatchUp ? "Trailing team can still catch up." : "Comeback is no longer possible.",
             deficit, maxRemaining);
@@ -348,7 +348,7 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, 
             }
 
             char teamMessage[254];
-            Format(teamMessage, sizeof(teamMessage), "\x05[Escape Bonus] \x01%s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
+            Format(teamMessage, sizeof(teamMessage), "\x05[Finale Escape Bonus] \x01%s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
                 isTopHalf ? "Top" : "Bottom", ordinal, suffix,
                 canCatchUp ? "Your team can still catch up!" : "Your team can no longer catch up.",
                 deficit, maxRemaining);
@@ -392,12 +392,12 @@ public Action Timer_LobbyVote(Handle timer, int losingPhysTeam)
 
     if (caller == 0)
     {
-        PrintToServer("[Escape Bonus] Comeback impossible, but no human player to call a ReturnToLobby vote.");
+        PrintToServer("[Finale Escape Bonus] Comeback impossible, but no human player to call a ReturnToLobby vote.");
         return Plugin_Stop;
     }
 
-    PrintToServer("[Escape Bonus] Comeback impossible -- calling ReturnToLobby vote as %N.", caller);
-    PrintToChatAll("\x05[Escape Bonus] \x01Comeback is no longer possible. Calling a vote to return to lobby.");
+    PrintToServer("[Finale Escape Bonus] Comeback impossible -- calling ReturnToLobby vote as %N.", caller);
+    PrintToChatAll("\x05[Finale Escape Bonus] \x01Comeback is no longer possible. Calling a vote to return to lobby.");
     FakeClientCommand(caller, "callvote ReturnToLobby");
     return Plugin_Stop;
 }
@@ -467,7 +467,7 @@ public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
             bonusTotal += 4 * RoundToFloor(float(g_iMapMaxNative[i]) * g_hFinaleEscapeBonus.FloatValue);
     }
 
-    PrintToChatAll("\x05[Escape Bonus] \x01Max campaign score: %d pts (%d map + %d escape bonus)",
+    PrintToChatAll("\x05[Finale Escape Bonus] \x01Max campaign score: %d pts (%d map + %d escape bonus)",
         nativeTotal + bonusTotal, nativeTotal, bonusTotal);
 }
 
@@ -481,7 +481,7 @@ public Action Timer_FinaleIntro(Handle timer)
     if (bonusPerSurvivor <= 0)
         return Plugin_Stop;
 
-    PrintToChatAll("\x05[Escape Bonus] \x01Finale! Each survivor who escapes in the rescue vehicle earns \x04%d\x01 bonus points (\x04%d\x01 if all 4 escape).",
+    PrintToChatAll("\x05[Finale Escape Bonus] \x01Finale! Each survivor who escapes in the rescue vehicle earns \x04%d\x01 bonus points (\x04%d\x01 if all 4 escape).",
         bonusPerSurvivor, 4 * bonusPerSurvivor);
     return Plugin_Stop;
 }
@@ -490,7 +490,7 @@ void AnnounceWinner(int scoreA, int scoreB)
 {
     if (scoreA == scoreB)
     {
-        PrintToChatAll("\x05[Escape Bonus] \x01Campaign over - tie! Final score: %d - %d", scoreA, scoreB);
+        PrintToChatAll("\x05[Finale Escape Bonus] \x01Campaign over - tie! Final score: %d - %d", scoreA, scoreB);
         return;
     }
 
@@ -500,7 +500,7 @@ void AnnounceWinner(int scoreA, int scoreB)
     int winScore  = teamAWins ? scoreA : scoreB;
     int loseScore = teamAWins ? scoreB : scoreA;
 
-    PrintToChatAll("\x05[Escape Bonus] \x01Campaign over! Final score: %d - %d",  winScore, loseScore);
+    PrintToChatAll("\x05[Finale Escape Bonus] \x01Campaign over! Final score: %d - %d",  winScore, loseScore);
 
     char playerList[512];
     for (int i = 1; i <= MaxClients; i++)
@@ -516,7 +516,7 @@ void AnnounceWinner(int scoreA, int scoreB)
     }
 
     if (playerList[0] != '\0')
-        PrintToChatAll("\x05[Escape Bonus] \x01Winners (%d pts): %s", winScore, playerList);
+        PrintToChatAll("\x05[Finale Escape Bonus] \x01Winners (%d pts): %s", winScore, playerList);
 }
 
 // DID NOT WORK: adding bonus directly to m_iVersusDistancePerSurvivor on vehicle_leaving
@@ -539,7 +539,7 @@ public void Event_FinaleVehicleLeaving(Event event, const char[] name, bool dont
     int survivorCount = event.GetInt("survivorcount");
     if (survivorCount <= 0)
     {
-        PrintToServer("[Escape Bonus] No survivors escaped.");
+        PrintToServer("[Finale Escape Bonus] No survivors escaped.");
         return;
     }
 
@@ -552,7 +552,7 @@ public void Event_FinaleVehicleLeaving(Event event, const char[] name, bool dont
     else
         g_iBonusSecondHalf = bonus;
 
-    PrintToChatAll("\x05[Escape Bonus] \x01Survivors escaped: %d. Finale bonus stored: %d (half: %d)",
+    PrintToChatAll("\x05[Finale Escape Bonus] \x01Survivors escaped: %d. Finale bonus stored: %d (half: %d)",
         survivorCount, bonus, isSecondHalf);
 }
 
@@ -569,7 +569,7 @@ public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
         scoreA += g_iBonusFirstHalf;
         scoreB += g_iBonusSecondHalf;
 
-        PrintToChatAll("\x05[Escape Bonus] \x01Applied finale bonus - Team A: +%d, Team B: +%d",
+        PrintToChatAll("\x05[Finale Escape Bonus] \x01Applied finale bonus - Team A: +%d, Team B: +%d",
             g_iBonusFirstHalf, g_iBonusSecondHalf);
 
         g_iBonusFirstHalf  = 0;
@@ -607,14 +607,14 @@ public Action Cmd_DebugScore(int client, int args)
 {
     if (args < 1)
     {
-        ReplyToCommand(client, "[Escape Bonus] Usage: sm_debug_score m_iSurvivorScore/m_iCampaignScore/m_iChapterScore/m_iChapterDamage/m_iScavengeTeamScore/m_iScavengeMatchScore/m_flTeamRoundTime/m_iVersusDistancePerSurvivor/m_iVersusSurvivorDeathDistance/m_iVersusSurvivalMultiplier/m_iVersusDefibsUsed/m_bInIntro/m_flRoundStartTime/m_flRoundEndTime/m_flAccumulatedTime/m_nRoundNumber/m_nRoundLimit/m_iWinningTeamNumber/m_flTeamBestRoundTime/m_flRoundDuration/m_nScavengeItemsRemaining/m_nScavengeItemsGoal/m_bAreTeamsFlipped/m_bInSecondHalfOfRound/m_bIsTransitioningToNextMap/m_bIsVersusVoteRestarting/m_iSacrificeEscapees");
+        ReplyToCommand(client, "[Finale Escape Bonus] Usage: sm_debug_score m_iSurvivorScore/m_iCampaignScore/m_iChapterScore/m_iChapterDamage/m_iScavengeTeamScore/m_iScavengeMatchScore/m_flTeamRoundTime/m_iVersusDistancePerSurvivor/m_iVersusSurvivorDeathDistance/m_iVersusSurvivalMultiplier/m_iVersusDefibsUsed/m_bInIntro/m_flRoundStartTime/m_flRoundEndTime/m_flAccumulatedTime/m_nRoundNumber/m_nRoundLimit/m_iWinningTeamNumber/m_flTeamBestRoundTime/m_flRoundDuration/m_nScavengeItemsRemaining/m_nScavengeItemsGoal/m_bAreTeamsFlipped/m_bInSecondHalfOfRound/m_bIsTransitioningToNextMap/m_bIsVersusVoteRestarting/m_iSacrificeEscapees");
         return Plugin_Handled;
     }
 
     char propName[64];
     GetCmdArg(1, propName, sizeof(propName));
 
-    PrintToServer("[Escape Bonus] Fetching GameRules property: %s", propName);
+    PrintToServer("[Finale Escape Bonus] Fetching GameRules property: %s", propName);
 
     if (StrEqual(propName, "m_flTeamRoundTime") || StrEqual(propName, "m_flRoundStartTime") ||
         StrEqual(propName, "m_flRoundEndTime") || StrEqual(propName, "m_flAccumulatedTime") ||
@@ -639,7 +639,7 @@ public Action Cmd_DebugScore(int client, int args)
         DebugPrintProp(propName, count);
     }
 
-    PrintToServer("[Escape Bonus] Debugging of %s complete.", propName);
+    PrintToServer("[Finale Escape Bonus] Debugging of %s complete.", propName);
     return Plugin_Handled;
 }
 
@@ -648,7 +648,7 @@ void DebugPrintProp(const char[] propName, int count)
     for (int i = 0; i < count; i++)
     {
         int value = GameRules_GetProp(propName, 4, i);
-        PrintToServer("[Escape Bonus] %s[%d] = %d", propName, i, value);
+        PrintToServer("[Finale Escape Bonus] %s[%d] = %d", propName, i, value);
     }
 }
 
@@ -657,6 +657,6 @@ void DebugPrintPropFloat(const char[] propName, int count)
     for (int i = 0; i < count; i++)
     {
         float value = GameRules_GetPropFloat(propName, i);
-        PrintToServer("[Escape Bonus] %s[%d] = %f", propName, i, value);
+        PrintToServer("[Finale Escape Bonus] %s[%d] = %f", propName, i, value);
     }
 }
