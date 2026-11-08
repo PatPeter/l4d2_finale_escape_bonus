@@ -160,6 +160,12 @@ static const int g_iMapMaxNative[] = {
 // ─── Plugin globals ───────────────────────────────────────────────────────────
 ConVar g_hFinaleEscapeBonus;
 ConVar g_hCatchupDisplay;
+ConVar g_hLobbyVote;
+
+// Set once a ReturnToLobby vote has been called this map so it isn't spammed every round.
+bool g_bLobbyVoteCalled = false;
+
+#define LOBBY_VOTE_DELAY 5.0
 
 // Values for versus_finale_escape_catchup_display.
 #define CATCHUP_DISPLAY_NONE              0 // server console only
@@ -187,7 +193,7 @@ int g_iFinaleIntroShownRound = -1;
 
 #define FINALE_INTRO_DELAY 10.0
 
-#define PLUGIN_VERSION "v4.8"
+#define PLUGIN_VERSION "v4.9"
 
 public Plugin myinfo =
 {
@@ -202,6 +208,7 @@ public void OnPluginStart()
 {
     g_hFinaleEscapeBonus = CreateConVar("versus_finale_escape_bonus_pct", "0.25", "Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; game adds 25 pts on top).", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_hCatchupDisplay = CreateConVar("versus_finale_escape_catchup_display", "1", "Where to show the catch-up message (always logged to server console). 0 = nowhere, 1 = all chat, 2 = losing team's chat only, 3 = client consoles only, 4 = all chat + client consoles.", FCVAR_NOTIFY, true, 0.0, true, 4.0);
+    g_hLobbyVote = CreateConVar("versus_finale_escape_lobby_vote", "1", "1 = call a ReturnToLobby vote (as a player on the trailing team) when a comeback is no longer possible. 0 = disabled.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     RegConsoleCmd("debug_score", Cmd_DebugScore, "Prints various game rule scores for debugging.");
     HookEvent("round_start", Event_RoundStart, EventHookMode_Post);
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
@@ -222,6 +229,7 @@ public void OnMapStart()
     g_bCampaignIntroShown    = false;
     g_iRoundsCompletedThisMap = 0;
     g_iFinaleIntroShownRound  = -1;
+    g_bLobbyVoteCalled        = false;
 
     char mapName[64];
     GetCurrentMap(mapName, sizeof(mapName));
@@ -316,6 +324,15 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, 
     StripChatColors(plain, sizeof(plain));
     PrintToServer("%s", plain);
 
+    // Comeback impossible -> offer to end the campaign early. Skipped once the campaign is
+    // already over (last map, both halves played) since there's nothing left to cut short.
+    bool campaignOver = teamBDoneWithCurrentMap && IsLastMapOfCampaign();
+    if (!canCatchUp && !campaignOver && g_hLobbyVote.BoolValue && !g_bLobbyVoteCalled)
+    {
+        g_bLobbyVoteCalled = true;
+        CreateTimer(LOBBY_VOTE_DELAY, Timer_LobbyVote, GetPhysicalTeam(scoreA < scoreB ? 0 : 1), TIMER_FLAG_NO_MAPCHANGE);
+    }
+
     switch (g_hCatchupDisplay.IntValue)
     {
         case CATCHUP_DISPLAY_CHAT:
@@ -353,6 +370,36 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, 
             PrintToConsoleAll("%s", plain);
         }
     }
+}
+
+// callvote is a client command, so the vote is issued as a human on the trailing team
+// (falling back to any human if that team is empty). The caller auto-votes yes.
+public Action Timer_LobbyVote(Handle timer, int losingPhysTeam)
+{
+    int caller = 0;
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (!IsClientInGame(i) || IsFakeClient(i))
+            continue;
+        if (GetClientTeam(i) == losingPhysTeam)
+        {
+            caller = i;
+            break;
+        }
+        if (caller == 0)
+            caller = i;
+    }
+
+    if (caller == 0)
+    {
+        PrintToServer("[Escape Bonus] Comeback impossible, but no human player to call a ReturnToLobby vote.");
+        return Plugin_Stop;
+    }
+
+    PrintToServer("[Escape Bonus] Comeback impossible -- calling ReturnToLobby vote as %N.", caller);
+    PrintToChatAll("\x05[Escape Bonus] \x01Comeback is no longer possible. Calling a vote to return to lobby.");
+    FakeClientCommand(caller, "callvote ReturnToLobby");
+    return Plugin_Stop;
 }
 
 // Maps a logical team (0 = team A, 1 = team B) to its physical team index
