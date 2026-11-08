@@ -95,7 +95,10 @@ major Versus/Scavenge score props (see `Cmd_DebugScore` for the full list).
 - **The plugin version string must be updated with every change.** SourceMod compares the version
   field when deciding whether to reload a plugin; if the version is unchanged, the server will not
   load the new binary. Increment the version (e.g. `"3.4"` -> `"3.5"`) as part of every edit
-  session before handing the file back.
+  session before handing the file back. Bump the major version (e.g. `"5.1"` -> `"6.0"`) for
+  significant changes -- breaking ConVar renames, new map/game support -- and the minor version
+  otherwise. Add an entry for each committed version to the Changelog in `README.md` (required
+  for publishing on AlliedModders).
 - **Chat color codes (L4D2).** Embed these escape sequences in `PrintToChat*` strings. Prefix
   chat messages with `\x05[Finale Escape Bonus] \x01` to match other plugins' styling.
 

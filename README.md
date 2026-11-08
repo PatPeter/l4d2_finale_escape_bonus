@@ -26,7 +26,8 @@ the finale map's own point value, and credits it to the correct team's campaign 
 - **Winner announcement.** At the end of the campaign, chat shows the final score and lists the
   winning players.
 
-Supports all 14 official campaigns (62 maps). Custom maps are ignored.
+Supports all 14 official L4D2 campaigns (57 maps). The original L4D1 map filenames (including the
+`l4d_vs_` Versus copies) are also recognized. Custom maps are ignored.
 
 ## Requirements
 
@@ -66,3 +67,22 @@ cd addons/sourcemod/scripting
 ./spcomp64.exe l4d2_finale_escape_bonus.sp
 mv l4d2_finale_escape_bonus.smx ../plugins/
 ```
+
+## Changelog
+
+| Version | Date | Changes |
+|---|---|---|
+| v6.0 | 2026-11-08 | Recognize all original Left 4 Dead 1 map filenames, including the `l4d_vs_` Versus copies of No Mercy, Death Toll, Dead Air and Blood Harvest, plus Crash Course and The Sacrifice. Fix seven wrong L4D2 map filenames (Death Toll, Dead Air, Blood Harvest) that prevented the escape bonus and messages on those finales. |
+| v5.0 | 2026-11-07 | **Breaking:** ConVars renamed to the `finale_escape_bonus_` prefix (`versus_finale_escape_bonus_pct` -> `finale_escape_bonus_pct`, `versus_finale_escape_catchup_display` -> `finale_escape_bonus_catchup_display`, `versus_finale_escape_lobby_vote` -> `finale_escape_bonus_lobby_vote`); update your `server.cfg`. Chat tag changed to `[Finale Escape Bonus]`. |
+| v4.9 | 2026-11-07 | Added `versus_finale_escape_lobby_vote`: calls a `ReturnToLobby` vote when a comeback is no longer possible. |
+| v4.8 | 2026-11-07 | Added `versus_finale_escape_catchup_display` to choose where the catch-up message appears. Catch-up message always logged to the server console. New tie message. New finale briefing explaining the bonus per escaping survivor. |
+| v4.5 | 2026-11-07 | Colored chat output: olive tag, highlighted deficit and max remaining score. |
+| v4.2 | 2026-08-08 | Chat messages when the plugin loads and unloads. |
+| v4.1 | 2026-08-08 | Catch-up message now shown after every round, excludes already-played maps from the remaining score, and labels the map number and half. |
+| v4.0 | 2026-06-20 | Escape bonus is now a percentage of the finale map's score instead of a fixed number of points. |
+| v3.3 | 2026-06-20 | Fixed two messages appearing in the middle of a round. Added a proper version string so servers reload updated builds. |
+| v3.2 | 2026-06-20 | Campaign max-score totals. Plugin renamed to `l4d2_finale_escape_bonus`. Removed non-ASCII characters from the source. |
+| v3.1 | 2026-06-20 | Real point values for every map. Fixed the bonus calculation for the second half. Added a message explaining how the plugin works. Accounted for the game's own 25-point escape bonus. |
+| v3.0 | 2026-06-09 | Campaign and map data for all official campaigns. Catch-up tracker showing whether the trailing team can still win. |
+| v2.0 | 2026-06-08 | Bonus applied through left4dhooks' `L4D_OnSetCampaignScores` instead of a timer. Bonuses tracked separately for each half so both teams' escapes count. |
+| v1.0 | 2025-04-27 | Initial release: escape bonus added to the chapter score after the round ends. |
