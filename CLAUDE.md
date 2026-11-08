@@ -89,6 +89,17 @@ major Versus/Scavenge score props (see `Cmd_DebugScore` for the full list).
   field when deciding whether to reload a plugin; if the version is unchanged, the server will not
   load the new binary. Increment the version (e.g. `"3.4"` -> `"3.5"`) as part of every edit
   session before handing the file back.
+- **Chat color codes (L4D2).** Embed these escape sequences in `PrintToChat*` strings. Prefix
+  chat messages with `\x05[Escape Bonus] \x01` to match other plugins' styling.
+
+  | Code | Color |
+  |---|---|
+  | `\x01` | Default (white/yellow) -- use to reset after a colored span |
+  | `\x03` | Team color of the message author (light green when sent by the server) -- used for the deficit |
+  | `\x04` | Orange -- used for the max remaining score |
+  | `\x05` | Olive green -- used for the `[Escape Bonus]` tag |
+
+  There is no fixed red; don't try to fake it.
 - **Never use non-ASCII (Unicode) characters anywhere in `.sp` files** -- not in string literals,
   not in comments. The SourcePawn compiler on Linux does not handle multi-byte UTF-8 sequences
   reliably. Use only plain ASCII: `--` for an em dash, `->` for an arrow, `x` for a

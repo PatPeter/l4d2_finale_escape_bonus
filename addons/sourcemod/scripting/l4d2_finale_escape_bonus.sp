@@ -174,7 +174,7 @@ bool g_bCampaignIntroShown    = false;
 // fully complete. Reset to 0 in OnMapStart.
 int g_iRoundsCompletedThisMap = 0;
 
-#define PLUGIN_VERSION "v4.2"
+#define PLUGIN_VERSION "v4.5"
 
 public Plugin myinfo =
 {
@@ -193,12 +193,12 @@ public void OnPluginStart()
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
     BuildMapLookup();
 
-    PrintToChatAll("[Escape Bonus] Plugin loaded (%s).", PLUGIN_VERSION);
+    PrintToChatAll("\x05[Escape Bonus] \x01Plugin loaded (%s).", PLUGIN_VERSION);
 }
 
 public void OnPluginEnd()
 {
-    PrintToChatAll("[Escape Bonus] Plugin unloaded (%s).", PLUGIN_VERSION);
+    PrintToChatAll("\x05[Escape Bonus] \x01Plugin unloaded (%s).", PLUGIN_VERSION);
 }
 
 public void OnMapStart()
@@ -285,10 +285,10 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, 
     GetOrdinalSuffix(ordinal, suffix, sizeof(suffix));
 
     if (deficit > maxRemaining)
-        PrintToChatAll("[Escape Bonus] %s of the %d%s map. Comeback is no longer possible. Deficit: %d, Max remaining: %d.",
+        PrintToChatAll("\x05[Escape Bonus] \x01%s of the %d%s map. Comeback is no longer possible. Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
             isTopHalf ? "Top" : "Bottom", ordinal, suffix, deficit, maxRemaining);
     else
-        PrintToChatAll("[Escape Bonus] %s of the %d%s map. Trailing team can still catch up. Deficit: %d, Max remaining: %d.",
+        PrintToChatAll("\x05[Escape Bonus] \x01%s of the %d%s map. Trailing team can still catch up. Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
             isTopHalf ? "Top" : "Bottom", ordinal, suffix, deficit, maxRemaining);
 }
 
@@ -328,7 +328,7 @@ public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
             bonusTotal += 4 * RoundToFloor(float(g_iMapMaxNative[i]) * g_hFinaleEscapeBonus.FloatValue);
     }
 
-    PrintToChatAll("[Escape Bonus] Max campaign score: %d pts (%d map + %d escape bonus)",
+    PrintToChatAll("\x05[Escape Bonus] \x01Max campaign score: %d pts (%d map + %d escape bonus)",
         nativeTotal + bonusTotal, nativeTotal, bonusTotal);
 }
 
@@ -336,7 +336,7 @@ void AnnounceWinner(int scoreA, int scoreB)
 {
     if (scoreA == scoreB)
     {
-        PrintToChatAll("[Escape Bonus] Campaign over - tie! Final score: %d - %d", scoreA, scoreB);
+        PrintToChatAll("\x05[Escape Bonus] \x01Campaign over - tie! Final score: %d - %d", scoreA, scoreB);
         return;
     }
 
@@ -353,7 +353,7 @@ void AnnounceWinner(int scoreA, int scoreB)
     int winScore  = teamAWins ? scoreA : scoreB;
     int loseScore = teamAWins ? scoreB : scoreA;
 
-    PrintToChatAll("[Escape Bonus] Campaign over! Final score: %d - %d",  winScore, loseScore);
+    PrintToChatAll("\x05[Escape Bonus] \x01Campaign over! Final score: %d - %d",  winScore, loseScore);
 
     char playerList[512];
     for (int i = 1; i <= MaxClients; i++)
@@ -369,7 +369,7 @@ void AnnounceWinner(int scoreA, int scoreB)
     }
 
     if (playerList[0] != '\0')
-        PrintToChatAll("[Escape Bonus] Winners (%d pts): %s", winScore, playerList);
+        PrintToChatAll("\x05[Escape Bonus] \x01Winners (%d pts): %s", winScore, playerList);
 }
 
 // DID NOT WORK: adding bonus directly to m_iVersusDistancePerSurvivor on vehicle_leaving
@@ -405,7 +405,7 @@ public void Event_FinaleVehicleLeaving(Event event, const char[] name, bool dont
     else
         g_iBonusSecondHalf = bonus;
 
-    PrintToChatAll("[Escape Bonus] Survivors escaped: %d. Finale bonus stored: %d (half: %d)",
+    PrintToChatAll("\x05[Escape Bonus] \x01Survivors escaped: %d. Finale bonus stored: %d (half: %d)",
         survivorCount, bonus, isSecondHalf);
 }
 
@@ -422,7 +422,7 @@ public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
         scoreA += g_iBonusFirstHalf;
         scoreB += g_iBonusSecondHalf;
 
-        PrintToChatAll("[Escape Bonus] Applied finale bonus - Team A: +%d, Team B: +%d",
+        PrintToChatAll("\x05[Escape Bonus] \x01Applied finale bonus - Team A: +%d, Team B: +%d",
             g_iBonusFirstHalf, g_iBonusSecondHalf);
 
         g_iBonusFirstHalf  = 0;
