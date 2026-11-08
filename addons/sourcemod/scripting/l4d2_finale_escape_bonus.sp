@@ -159,6 +159,14 @@ static const int g_iMapMaxNative[] = {
 
 // ─── Plugin globals ───────────────────────────────────────────────────────────
 ConVar g_hFinaleEscapeBonus;
+ConVar g_hCatchupDisplay;
+
+// Values for versus_finale_escape_catchup_display.
+#define CATCHUP_DISPLAY_NONE              0 // server console only
+#define CATCHUP_DISPLAY_CHAT              1 // all chat
+#define CATCHUP_DISPLAY_LOSING_TEAM       2 // chat to the losing team only
+#define CATCHUP_DISPLAY_CONSOLE           3 // client consoles only
+#define CATCHUP_DISPLAY_CHAT_AND_CONSOLE  4 // all chat + client consoles
 
 // Bonuses are stored per half so both rounds are available when L4D_OnSetCampaignScores fires.
 // m_bInSecondHalfOfRound == 0 → first half  → logical team A → scoreA
@@ -173,8 +181,13 @@ bool g_bCampaignIntroShown    = false;
 // 1 = round 1 (top) just ended, 2 = round 2 (bottom) just ended -- i.e. the current map is
 // fully complete. Reset to 0 in OnMapStart.
 int g_iRoundsCompletedThisMap = 0;
+// Value of g_iRoundsCompletedThisMap when the finale intro was last scheduled, so it shows
+// once per half (round_start can fire more than once per round). -1 = not shown this map.
+int g_iFinaleIntroShownRound = -1;
 
-#define PLUGIN_VERSION "v4.5"
+#define FINALE_INTRO_DELAY 10.0
+
+#define PLUGIN_VERSION "v4.8"
 
 public Plugin myinfo =
 {
@@ -188,6 +201,7 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
     g_hFinaleEscapeBonus = CreateConVar("versus_finale_escape_bonus_pct", "0.25", "Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; game adds 25 pts on top).", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_hCatchupDisplay = CreateConVar("versus_finale_escape_catchup_display", "1", "Where to show the catch-up message (always logged to server console). 0 = nowhere, 1 = all chat, 2 = losing team's chat only, 3 = client consoles only, 4 = all chat + client consoles.", FCVAR_NOTIFY, true, 0.0, true, 4.0);
     RegConsoleCmd("debug_score", Cmd_DebugScore, "Prints various game rule scores for debugging.");
     HookEvent("round_start", Event_RoundStart, EventHookMode_Post);
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
@@ -207,6 +221,7 @@ public void OnMapStart()
     g_iBonusSecondHalf       = 0;
     g_bCampaignIntroShown    = false;
     g_iRoundsCompletedThisMap = 0;
+    g_iFinaleIntroShownRound  = -1;
 
     char mapName[64];
     GetCurrentMap(mapName, sizeof(mapName));
@@ -284,12 +299,79 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, 
     char suffix[3];
     GetOrdinalSuffix(ordinal, suffix, sizeof(suffix));
 
-    if (deficit > maxRemaining)
-        PrintToChatAll("\x05[Escape Bonus] \x01%s of the %d%s map. Comeback is no longer possible. Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
-            isTopHalf ? "Top" : "Bottom", ordinal, suffix, deficit, maxRemaining);
+    bool canCatchUp = deficit <= maxRemaining;
+    char message[254];
+    if (deficit == 0)
+        Format(message, sizeof(message), "\x05[Escape Bonus] \x01%s of the %d%s map. Teams are tied. Max remaining: \x04%d\x01.",
+            isTopHalf ? "Top" : "Bottom", ordinal, suffix, maxRemaining);
     else
-        PrintToChatAll("\x05[Escape Bonus] \x01%s of the %d%s map. Trailing team can still catch up. Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
-            isTopHalf ? "Top" : "Bottom", ordinal, suffix, deficit, maxRemaining);
+        Format(message, sizeof(message), "\x05[Escape Bonus] \x01%s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
+            isTopHalf ? "Top" : "Bottom", ordinal, suffix,
+            canCatchUp ? "Trailing team can still catch up." : "Comeback is no longer possible.",
+            deficit, maxRemaining);
+
+    // Always log to the server console, regardless of the display mode.
+    char plain[254];
+    strcopy(plain, sizeof(plain), message);
+    StripChatColors(plain, sizeof(plain));
+    PrintToServer("%s", plain);
+
+    switch (g_hCatchupDisplay.IntValue)
+    {
+        case CATCHUP_DISPLAY_CHAT:
+            PrintToChatAll("%s", message);
+
+        case CATCHUP_DISPLAY_LOSING_TEAM:
+        {
+            if (deficit == 0)
+            {
+                // Tie -- no losing team, so both teams get the tie message.
+                PrintToChatAll("%s", message);
+                return;
+            }
+
+            char teamMessage[254];
+            Format(teamMessage, sizeof(teamMessage), "\x05[Escape Bonus] \x01%s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
+                isTopHalf ? "Top" : "Bottom", ordinal, suffix,
+                canCatchUp ? "Your team can still catch up!" : "Your team can no longer catch up.",
+                deficit, maxRemaining);
+
+            int losingPhysTeam = GetPhysicalTeam(scoreA < scoreB ? 0 : 1);
+            for (int i = 1; i <= MaxClients; i++)
+            {
+                if (IsClientInGame(i) && !IsFakeClient(i) && GetClientTeam(i) == losingPhysTeam)
+                    PrintToChat(i, "%s", teamMessage);
+            }
+        }
+
+        case CATCHUP_DISPLAY_CONSOLE:
+            PrintToConsoleAll("%s", plain);
+
+        case CATCHUP_DISPLAY_CHAT_AND_CONSOLE:
+        {
+            PrintToChatAll("%s", message);
+            PrintToConsoleAll("%s", plain);
+        }
+    }
+}
+
+// Maps a logical team (0 = team A, 1 = team B) to its physical team index
+// (2 = Survivors, 3 = Infected) based on m_bAreTeamsFlipped.
+int GetPhysicalTeam(int logicalTeam)
+{
+    bool areTeamsFlipped = view_as<bool>(GameRules_GetProp("m_bAreTeamsFlipped"));
+    if (logicalTeam == 0)
+        return areTeamsFlipped ? 3 : 2;
+    return areTeamsFlipped ? 2 : 3;
+}
+
+// Removes L4D2 chat color codes so a message reads cleanly in a console.
+void StripChatColors(char[] buffer, int maxlen)
+{
+    ReplaceString(buffer, maxlen, "\x01", "");
+    ReplaceString(buffer, maxlen, "\x03", "");
+    ReplaceString(buffer, maxlen, "\x04", "");
+    ReplaceString(buffer, maxlen, "\x05", "");
 }
 
 bool IsFirstMapOfCampaign()
@@ -308,7 +390,17 @@ bool IsLastMapOfCampaign()
 
 public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
 {
-    if (g_bCampaignIntroShown || g_iCurrentMapIdx < 0 || !IsFirstMapOfCampaign())
+    if (g_iCurrentMapIdx < 0)
+        return;
+
+    // Finale intro: once per half, delayed so loading players see it.
+    if (g_bMapIsFinal[g_iCurrentMapIdx] && g_iFinaleIntroShownRound != g_iRoundsCompletedThisMap)
+    {
+        g_iFinaleIntroShownRound = g_iRoundsCompletedThisMap;
+        CreateTimer(FINALE_INTRO_DELAY, Timer_FinaleIntro, _, TIMER_FLAG_NO_MAPCHANGE);
+    }
+
+    if (g_bCampaignIntroShown || !IsFirstMapOfCampaign())
         return;
 
     g_bCampaignIntroShown = true;
@@ -332,6 +424,21 @@ public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
         nativeTotal + bonusTotal, nativeTotal, bonusTotal);
 }
 
+// Explains the finale escape bonus at the start of each half of a finale map.
+public Action Timer_FinaleIntro(Handle timer)
+{
+    if (g_iCurrentMapIdx < 0 || !g_bMapIsFinal[g_iCurrentMapIdx])
+        return Plugin_Stop;
+
+    int bonusPerSurvivor = RoundToFloor(float(g_iMapMaxNative[g_iCurrentMapIdx]) * g_hFinaleEscapeBonus.FloatValue);
+    if (bonusPerSurvivor <= 0)
+        return Plugin_Stop;
+
+    PrintToChatAll("\x05[Escape Bonus] \x01Finale! Each survivor who escapes in the rescue vehicle earns \x04%d\x01 bonus points (\x04%d\x01 if all 4 escape).",
+        bonusPerSurvivor, 4 * bonusPerSurvivor);
+    return Plugin_Stop;
+}
+
 void AnnounceWinner(int scoreA, int scoreB)
 {
     if (scoreA == scoreB)
@@ -340,15 +447,8 @@ void AnnounceWinner(int scoreA, int scoreB)
         return;
     }
 
-    bool areTeamsFlipped = view_as<bool>(GameRules_GetProp("m_bAreTeamsFlipped"));
     bool teamAWins = scoreA > scoreB;
-
-    // Logical team 0 → physical team 2 when not flipped, team 3 when flipped.
-    int winningPhysTeam;
-    if (teamAWins)
-        winningPhysTeam = areTeamsFlipped ? 3 : 2;
-    else
-        winningPhysTeam = areTeamsFlipped ? 2 : 3;
+    int winningPhysTeam = GetPhysicalTeam(teamAWins ? 0 : 1);
 
     int winScore  = teamAWins ? scoreA : scoreB;
     int loseScore = teamAWins ? scoreB : scoreA;

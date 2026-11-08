@@ -44,8 +44,10 @@ don't assume it's a code bug first.
 ### Events and hooks
 
 1. **`round_start`** -- fires when a round begins. On the first round of the first map in a
-   campaign, schedules a 10-second timer (`Timer_CampaignIntro`) to print the campaign's maximum
-   possible score to chat (native map total + escape bonus total).
+   campaign, immediately prints the campaign's maximum possible score to chat (native map total +
+   escape bonus total), guarded by `g_bCampaignIntroShown`. On a finale map, also
+   schedules `Timer_FinaleIntro` (10 s, once per half via `g_iFinaleIntroShownRound`) to explain
+   the escape bonus and print the points earned per escaping survivor.
 
 2. **`finale_vehicle_leaving`** -- fires when the rescue vehicle departs. Computes
    `bonusPerSurvivor = floor(finaleMapNativeMax * pct)` and stores the total bonus in
@@ -69,10 +71,11 @@ don't assume it's a code bug first.
 - **`IsFirstMapOfCampaign()` / `IsLastMapOfCampaign()`** -- derived from `g_iMapCampaign[]` data
   array; do not rely on left4dhooks natives for this.
 
-### Key ConVar
+### Key ConVars
 
 | ConVar | Default | Range | Purpose |
 |---|---|---|---|
+| `versus_finale_escape_catchup_display` | `1` | 0-4 | Where the catch-up message shows (always logged to server console): 0 = nowhere, 1 = all chat, 2 = losing team's chat only ("Your team can still catch up!"), 3 = client consoles only, 4 = all chat + client consoles |
 | `versus_finale_escape_bonus_pct` | `0.25` | 0.0-1.0 | Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; e.g. 800-pt map -> 200 pts/survivor; game adds 25 pts on top) |
 
 ### Debug Command
