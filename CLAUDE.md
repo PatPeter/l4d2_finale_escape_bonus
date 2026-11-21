@@ -23,7 +23,16 @@ The left4dhooks include files (`left4dhooks.inc`, `left4dhooks_stocks.inc`, etc.
 
 ## Build
 
-A Windows-native `spcomp64.exe` is checked into the repo at `addons/sourcemod/scripting/`, so
+**On the Linux game server machine**, use `./build.sh` from the repo root. It compiles with the
+server's own `spcomp` (so the bytecode always matches the installed SourceMod), writes the `.smx`
+to `addons/sourcemod/plugins/`, and copies it into the server's `plugins/` folder. Then run
+`sm plugins reload l4d2_finale_escape_bonus` on the server (or change map).
+
+- `./build.sh --no-push` -- compile only, don't deploy.
+- `SERVER_SM=/path/to/addons/sourcemod ./build.sh` -- target a server other than
+  `~/left4dead2/left4dead2/addons/sourcemod`.
+
+**On Windows**, a native `spcomp64.exe` is checked into the repo at `addons/sourcemod/scripting/`, so
 compilation doesn't require the game server. Run it from that directory with the plugin filename
 as the only argument:
 

@@ -4,4 +4,5 @@
 !addons/sourcemod/scripting/
 !addons/sourcemod/scripting/l4d2_finale_escape_bonus.sp
 !README.md
+!build.sh
 !.gitignore
