@@ -74,6 +74,7 @@ mv l4d2_finale_escape_bonus.smx ../plugins/
 
 | Version | Date | Changes |
 |---|---|---|
+| v6.3 | 2026-11-21 | Chat tag is now orange, matching other plugins on the server. |
 | v6.2 | 2026-11-11 | `finale_escape_bonus_catchup_display` now defaults to `0` (catch-up message logged to the server console only). |
 | v6.1 | 2026-11-11 | Generate and execute `cfg/sourcemod/l4d2_finale_escape_bonus.cfg` automatically. |
 | v6.0 | 2026-11-08 | Recognize all original Left 4 Dead 1 map filenames, including the `l4d_vs_` Versus copies of No Mercy, Death Toll, Dead Air and Blood Harvest, plus Crash Course and The Sacrifice. Fix seven wrong L4D2 map filenames (Death Toll, Dead Air, Blood Harvest) that prevented the escape bonus and messages on those finales. |

@@ -5,7 +5,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-// ─── Campaign IDs ─────────────────────────────────────────────────────────────
+// --- Campaign IDs -------------------------------------------------------------
 #define CAMPAIGN_DEAD_CENTER    0   // Dead Center
 #define CAMPAIGN_THE_PASSING    1   // The Passing
 #define CAMPAIGN_DARK_CARNIVAL  2   // Dark Carnival
@@ -256,7 +256,7 @@ static const int g_iMapMaxNative[] = {
     500,600,700,         // L4D1 The Sacrifice
 };
 
-// ─── Plugin globals ───────────────────────────────────────────────────────────
+// --- Plugin globals -----------------------------------------------------------
 ConVar g_hFinaleEscapeBonus;
 ConVar g_hCatchupDisplay;
 ConVar g_hLobbyVote;
@@ -274,12 +274,12 @@ bool g_bLobbyVoteCalled = false;
 #define CATCHUP_DISPLAY_CHAT_AND_CONSOLE  4 // all chat + client consoles
 
 // Bonuses are stored per half so both rounds are available when L4D_OnSetCampaignScores fires.
-// m_bInSecondHalfOfRound == 0 → first half  → logical team A → scoreA
-// m_bInSecondHalfOfRound == 1 → second half → logical team B → scoreB
+// m_bInSecondHalfOfRound == 0 -> first half  -> logical team A -> scoreA
+// m_bInSecondHalfOfRound == 1 -> second half -> logical team B -> scoreB
 int g_iBonusFirstHalf  = 0;
 int g_iBonusSecondHalf = 0;
 
-StringMap g_hMapLookup;    // map filename → flat index into the data arrays above
+StringMap g_hMapLookup;    // map filename -> flat index into the data arrays above
 int g_iCurrentMapIdx = -1; // set in OnMapStart; -1 = unrecognized/custom map
 bool g_bCampaignIntroShown    = false;
 // Incremented in L4D2_OnEndVersusModeRound_Post, which fires once per round (both halves).
@@ -292,7 +292,8 @@ int g_iFinaleIntroShownRound = -1;
 
 #define FINALE_INTRO_DELAY 10.0
 
-#define PLUGIN_VERSION "v6.2"
+#define CHAT_TAG "\x04[Finale Escape Bonus]\x01"
+#define PLUGIN_VERSION "v6.3"
 
 public Plugin myinfo =
 {
@@ -316,12 +317,12 @@ public void OnPluginStart()
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
     BuildMapLookup();
 
-    PrintToChatAll("\x05[Finale Escape Bonus] \x01Plugin loaded (%s).", PLUGIN_VERSION);
+    PrintToChatAll("%s Plugin loaded (%s).", CHAT_TAG, PLUGIN_VERSION);
 }
 
 public void OnPluginEnd()
 {
-    PrintToChatAll("\x05[Finale Escape Bonus] \x01Plugin unloaded (%s).", PLUGIN_VERSION);
+    PrintToChatAll("%s Plugin unloaded (%s).", CHAT_TAG, PLUGIN_VERSION);
 }
 
 public void OnMapStart()
@@ -349,7 +350,7 @@ void BuildMapLookup()
 
 // Returns the maximum score either team can still earn on maps at or after fromMapIdx
 // within campaign. Adds native distance score plus the plugin's finale bonus
-// (4 survivors × ConVar value) for each finale map in range.
+// (4 survivors x ConVar value) for each finale map in range.
 int GetMaxRemainingScore(int fromMapIdx, int campaign)
 {
     int total = sizeof(g_sMapIds);
@@ -412,10 +413,10 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, 
     bool canCatchUp = deficit <= maxRemaining;
     char message[254];
     if (deficit == 0)
-        Format(message, sizeof(message), "\x05[Finale Escape Bonus] \x01%s of the %d%s map. Teams are tied. Max remaining: \x04%d\x01.",
+        Format(message, sizeof(message), "%s %s of the %d%s map. Teams are tied. Max remaining: \x04%d\x01.", CHAT_TAG,
             isTopHalf ? "Top" : "Bottom", ordinal, suffix, maxRemaining);
     else
-        Format(message, sizeof(message), "\x05[Finale Escape Bonus] \x01%s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
+        Format(message, sizeof(message), "%s %s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.", CHAT_TAG,
             isTopHalf ? "Top" : "Bottom", ordinal, suffix,
             canCatchUp ? "Trailing team can still catch up." : "Comeback is no longer possible.",
             deficit, maxRemaining);
@@ -450,7 +451,7 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, 
             }
 
             char teamMessage[254];
-            Format(teamMessage, sizeof(teamMessage), "\x05[Finale Escape Bonus] \x01%s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
+            Format(teamMessage, sizeof(teamMessage), "%s %s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.", CHAT_TAG,
                 isTopHalf ? "Top" : "Bottom", ordinal, suffix,
                 canCatchUp ? "Your team can still catch up!" : "Your team can no longer catch up.",
                 deficit, maxRemaining);
@@ -499,7 +500,7 @@ public Action Timer_LobbyVote(Handle timer, int losingPhysTeam)
     }
 
     PrintToServer("[Finale Escape Bonus] Comeback impossible -- calling ReturnToLobby vote as %N.", caller);
-    PrintToChatAll("\x05[Finale Escape Bonus] \x01Comeback is no longer possible. Calling a vote to return to lobby.");
+    PrintToChatAll("%s Comeback is no longer possible. Calling a vote to return to lobby.", CHAT_TAG);
     FakeClientCommand(caller, "callvote ReturnToLobby");
     return Plugin_Stop;
 }
@@ -569,7 +570,7 @@ public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
             bonusTotal += 4 * RoundToFloor(float(g_iMapMaxNative[i]) * g_hFinaleEscapeBonus.FloatValue);
     }
 
-    PrintToChatAll("\x05[Finale Escape Bonus] \x01Max campaign score: %d pts (%d map + %d escape bonus)",
+    PrintToChatAll("%s Max campaign score: %d pts (%d map + %d escape bonus)", CHAT_TAG,
         nativeTotal + bonusTotal, nativeTotal, bonusTotal);
 }
 
@@ -583,7 +584,7 @@ public Action Timer_FinaleIntro(Handle timer)
     if (bonusPerSurvivor <= 0)
         return Plugin_Stop;
 
-    PrintToChatAll("\x05[Finale Escape Bonus] \x01Finale! Each survivor who escapes in the rescue vehicle earns \x04%d\x01 bonus points (\x04%d\x01 if all 4 escape).",
+    PrintToChatAll("%s Finale! Each survivor who escapes in the rescue vehicle earns \x04%d\x01 bonus points (\x04%d\x01 if all 4 escape).", CHAT_TAG,
         bonusPerSurvivor, 4 * bonusPerSurvivor);
     return Plugin_Stop;
 }
@@ -592,7 +593,7 @@ void AnnounceWinner(int scoreA, int scoreB)
 {
     if (scoreA == scoreB)
     {
-        PrintToChatAll("\x05[Finale Escape Bonus] \x01Campaign over - tie! Final score: %d - %d", scoreA, scoreB);
+        PrintToChatAll("%s Campaign over - tie! Final score: %d - %d", CHAT_TAG, scoreA, scoreB);
         return;
     }
 
@@ -602,7 +603,7 @@ void AnnounceWinner(int scoreA, int scoreB)
     int winScore  = teamAWins ? scoreA : scoreB;
     int loseScore = teamAWins ? scoreB : scoreA;
 
-    PrintToChatAll("\x05[Finale Escape Bonus] \x01Campaign over! Final score: %d - %d",  winScore, loseScore);
+    PrintToChatAll("%s Campaign over! Final score: %d - %d", CHAT_TAG,  winScore, loseScore);
 
     char playerList[512];
     for (int i = 1; i <= MaxClients; i++)
@@ -618,7 +619,7 @@ void AnnounceWinner(int scoreA, int scoreB)
     }
 
     if (playerList[0] != '\0')
-        PrintToChatAll("\x05[Finale Escape Bonus] \x01Winners (%d pts): %s", winScore, playerList);
+        PrintToChatAll("%s Winners (%d pts): %s", CHAT_TAG, winScore, playerList);
 }
 
 // DID NOT WORK: adding bonus directly to m_iVersusDistancePerSurvivor on vehicle_leaving
@@ -654,12 +655,12 @@ public void Event_FinaleVehicleLeaving(Event event, const char[] name, bool dont
     else
         g_iBonusSecondHalf = bonus;
 
-    PrintToChatAll("\x05[Finale Escape Bonus] \x01Survivors escaped: %d. Finale bonus stored: %d (half: %d)",
+    PrintToChatAll("%s Survivors escaped: %d. Finale bonus stored: %d (half: %d)", CHAT_TAG,
         survivorCount, bonus, isSecondHalf);
 }
 
 // Fired by left4dhooks when CTerrorGameRules::SetCampaignScores is called (after the 2nd half).
-// scoreA/scoreB are passed by reference — returning Plugin_Changed commits our modifications.
+// scoreA/scoreB are passed by reference -- returning Plugin_Changed commits our modifications.
 // This fires inside CDirectorVersusMode::EndVersusModeRound, before scores are committed and
 // before the scoreboard is displayed, so both the winner determination and display are correct.
 public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
@@ -671,7 +672,7 @@ public Action L4D_OnSetCampaignScores(int &scoreA, int &scoreB)
         scoreA += g_iBonusFirstHalf;
         scoreB += g_iBonusSecondHalf;
 
-        PrintToChatAll("\x05[Finale Escape Bonus] \x01Applied finale bonus - Team A: +%d, Team B: +%d",
+        PrintToChatAll("%s Applied finale bonus - Team A: +%d, Team B: +%d", CHAT_TAG,
             g_iBonusFirstHalf, g_iBonusSecondHalf);
 
         g_iBonusFirstHalf  = 0;

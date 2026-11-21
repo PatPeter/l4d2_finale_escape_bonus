@@ -108,15 +108,18 @@ major Versus/Scavenge score props (see `Cmd_DebugScore` for the full list).
   significant changes -- breaking ConVar renames, new map/game support -- and the minor version
   otherwise. Add an entry for each committed version to the Changelog in `README.md` (required
   for publishing on AlliedModders).
-- **Chat color codes (L4D2).** Embed these escape sequences in `PrintToChat*` strings. Prefix
-  chat messages with `\x05[Finale Escape Bonus] \x01` to match other plugins' styling.
+- **Chat color codes (L4D2).** Embed these escape sequences in `PrintToChat*` strings. Start
+  every chat message with the `CHAT_TAG` define (`"\x04[Finale Escape Bonus]\x01"`, an orange
+  tag) as `PrintToChatAll("%s message", CHAT_TAG, ...)`. This matches the sibling plugins
+  (`l4d2_kf_perks`, `l4d2_boomer_birth`). `ReplyToCommand`/`PrintToServer` output uses a plain
+  `[Finale Escape Bonus]` prefix with no color codes.
 
   | Code | Color |
   |---|---|
   | `\x01` | Default (white/yellow) -- use to reset after a colored span |
   | `\x03` | Team color of the message author (light green when sent by the server) -- used for the deficit |
-  | `\x04` | Orange -- used for the max remaining score |
-  | `\x05` | Olive green -- used for the `[Finale Escape Bonus]` tag |
+  | `\x04` | Orange -- used for the `CHAT_TAG` tag and highlighted numbers (max remaining score, bonus points) |
+  | `\x05` | Olive green -- used for names of things in the sibling plugins (unused here) |
 
   There is no fixed red; don't try to fake it.
 - **Never use non-ASCII (Unicode) characters anywhere in `.sp` files** -- not in string literals,
