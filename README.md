@@ -41,14 +41,16 @@ Supports all 14 official L4D2 campaigns (57 maps). The original L4D1 map filenam
 1. Copy `addons/sourcemod/plugins/l4d2_finale_escape_bonus.smx` into your server's
    `addons/sourcemod/plugins/` folder.
 2. Restart the server or run `sm plugins load l4d2_finale_escape_bonus`.
-3. Optionally set the ConVars below in `cfg/server.cfg`.
+3. On first load the plugin creates `cfg/sourcemod/l4d2_finale_escape_bonus.cfg` with every
+   ConVar at its default. Edit that file to change the settings; it is executed each time the
+   plugin loads.
 
 ## ConVars
 
 | ConVar | Default | Range | Description |
 |---|---|---|---|
 | `finale_escape_bonus_pct` | `0.25` | 0.0-1.0 | Escape bonus per survivor as a fraction of the finale map's max score. `0.25` on an 800-point finale = 200 points per escaping survivor. `0` disables the bonus. |
-| `finale_escape_bonus_catchup_display` | `1` | 0-4 | Where the catch-up message is shown (it is always logged to the server console): `0` = nowhere, `1` = all chat, `2` = trailing team's chat only ("Your team can still catch up!"), `3` = player consoles only, `4` = all chat + player consoles. |
+| `finale_escape_bonus_catchup_display` | `0` | 0-4 | Where the catch-up message is shown (it is always logged to the server console): `0` = nowhere, `1` = all chat, `2` = trailing team's chat only ("Your team can still catch up!"), `3` = player consoles only, `4` = all chat + player consoles. |
 | `finale_escape_bonus_lobby_vote` | `1` | 0-1 | `1` = when a comeback is no longer possible, call a `ReturnToLobby` vote on behalf of a player on the trailing team (at most once per map, not after the campaign has ended). `0` = disabled. |
 
 ## Commands
@@ -72,6 +74,8 @@ mv l4d2_finale_escape_bonus.smx ../plugins/
 
 | Version | Date | Changes |
 |---|---|---|
+| v6.2 | 2026-11-11 | `finale_escape_bonus_catchup_display` now defaults to `0` (catch-up message logged to the server console only). |
+| v6.1 | 2026-11-11 | Generate and execute `cfg/sourcemod/l4d2_finale_escape_bonus.cfg` automatically. |
 | v6.0 | 2026-11-08 | Recognize all original Left 4 Dead 1 map filenames, including the `l4d_vs_` Versus copies of No Mercy, Death Toll, Dead Air and Blood Harvest, plus Crash Course and The Sacrifice. Fix seven wrong L4D2 map filenames (Death Toll, Dead Air, Blood Harvest) that prevented the escape bonus and messages on those finales. |
 | v5.0 | 2026-11-07 | **Breaking:** ConVars renamed to the `finale_escape_bonus_` prefix (`versus_finale_escape_bonus_pct` -> `finale_escape_bonus_pct`, `versus_finale_escape_catchup_display` -> `finale_escape_bonus_catchup_display`, `versus_finale_escape_lobby_vote` -> `finale_escape_bonus_lobby_vote`); update your `server.cfg`. Chat tag changed to `[Finale Escape Bonus]`. |
 | v4.9 | 2026-11-07 | Added `versus_finale_escape_lobby_vote`: calls a `ReturnToLobby` vote when a comeback is no longer possible. |

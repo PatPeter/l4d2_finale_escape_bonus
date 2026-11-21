@@ -20,11 +20,20 @@
 #define CAMPAIGN_BLOOD_HARVEST  11  // Blood Harvest
 #define CAMPAIGN_COLD_STREAM    12  // Cold Stream
 #define CAMPAIGN_THE_LAST_STAND 13  // The Last Stand
+#define CAMPAIGN_L4D1_NO_MERCY          14  // No Mercy (L4D1 co-op names)
+#define CAMPAIGN_L4D1_NO_MERCY_VS       15  // No Mercy (L4D1 Versus names)
+#define CAMPAIGN_L4D1_DEATH_TOLL        16  // Death Toll (L4D1 co-op names)
+#define CAMPAIGN_L4D1_DEATH_TOLL_VS     17  // Death Toll (L4D1 Versus names)
+#define CAMPAIGN_L4D1_DEAD_AIR          18  // Dead Air (L4D1 co-op names)
+#define CAMPAIGN_L4D1_DEAD_AIR_VS       19  // Dead Air (L4D1 Versus names)
+#define CAMPAIGN_L4D1_BLOOD_HARVEST     20  // Blood Harvest (L4D1 co-op names)
+#define CAMPAIGN_L4D1_BLOOD_HARVEST_VS  21  // Blood Harvest (L4D1 Versus names)
+#define CAMPAIGN_L4D1_CRASH_COURSE      22  // Crash Course (L4D1 names)
+#define CAMPAIGN_L4D1_THE_SACRIFICE     23  // The Sacrifice (L4D1 names)
 
-// ─── Map data (62 maps across 14 campaigns) ───────────────────────────────────
+// ---- Map data (57 L4D2 maps in 14 campaigns + 45 L4D1 filenames in 10 blocks) ----
 // Internal map filenames returned by GetCurrentMap(). Campaign and display names
-// appear as comments. Verify Dead Air (c11) and Blood Harvest (c12) filenames
-// against game files — the names may not match display names intuitively.
+// appear as comments. All four arrays below must stay the same length and order.
 
 static const char g_sMapIds[][32] = {
     // Dead Center
@@ -77,19 +86,19 @@ static const char g_sMapIds[][32] = {
     "c10m2_drainage",       // The Drains
     "c10m3_ranchhouse",     // The Church
     "c10m4_mainstreet",     // The Town
-    "c10m5_boathouse",      // Boathouse Finale
+    "c10m5_houseboat",      // Boathouse Finale
     // Dead Air
     "c11m1_greenhouse",     // The Greenhouse
     "c11m2_offices",        // The Crane
-    "c11m3_crane",          // The Construction Site
-    "c11m4_interior",       // The Terminal
+    "c11m3_garage",         // The Construction Site
+    "c11m4_terminal",       // The Terminal
     "c11m5_runway",         // Runway Finale
     // Blood Harvest
     "c12m1_hilltop",        // The Woods
-    "c12m2_treetop",        // The Tunnel
-    "c12m3_smalltown1",     // The Bridge
-    "c12m4_mainstreet",     // The Train Station
-    "c12m5_stadium",        // Farmhouse Finale
+    "c12m2_traintunnel",    // The Tunnel
+    "c12m3_bridge",         // The Bridge
+    "c12m4_barn",           // The Train Station
+    "c12m5_cornfield",      // Farmhouse Finale
     // Cold Stream
     "c13m1_alpinecreek",        // Alpine Creek
     "c13m2_southpinestream",    // South Pine Stream
@@ -98,6 +107,65 @@ static const char g_sMapIds[][32] = {
     // The Last Stand
     "c14m1_junkyard",       // The Junkyard
     "c14m2_lighthouse",     // Lighthouse Finale
+
+    // ---- Left 4 Dead 1 filenames ----
+    // L4D1 uses its original l4d_ names, with separate l4d_vs_ copies for Versus.
+    // Each is its own campaign ID so contiguous-range lookups never merge blocks.
+    // No Mercy (L4D1 co-op)
+    "l4d_hospital01_apartment",
+    "l4d_hospital02_subway",
+    "l4d_hospital03_sewers",
+    "l4d_hospital04_interior",
+    "l4d_hospital05_rooftop",
+    // No Mercy (L4D1 Versus)
+    "l4d_vs_hospital01_apartment",
+    "l4d_vs_hospital02_subway",
+    "l4d_vs_hospital03_sewers",
+    "l4d_vs_hospital04_interior",
+    "l4d_vs_hospital05_rooftop",
+    // Death Toll (L4D1 co-op)
+    "l4d_smalltown01_caves",
+    "l4d_smalltown02_drainage",
+    "l4d_smalltown03_ranchhouse",
+    "l4d_smalltown04_mainstreet",
+    "l4d_smalltown05_houseboat",
+    // Death Toll (L4D1 Versus)
+    "l4d_vs_smalltown01_caves",
+    "l4d_vs_smalltown02_drainage",
+    "l4d_vs_smalltown03_ranchhouse",
+    "l4d_vs_smalltown04_mainstreet",
+    "l4d_vs_smalltown05_houseboat",
+    // Dead Air (L4D1 co-op)
+    "l4d_airport01_greenhouse",
+    "l4d_airport02_offices",
+    "l4d_airport03_garage",
+    "l4d_airport04_terminal",
+    "l4d_airport05_runway",
+    // Dead Air (L4D1 Versus)
+    "l4d_vs_airport01_greenhouse",
+    "l4d_vs_airport02_offices",
+    "l4d_vs_airport03_garage",
+    "l4d_vs_airport04_terminal",
+    "l4d_vs_airport05_runway",
+    // Blood Harvest (L4D1 co-op)
+    "l4d_farm01_hilltop",
+    "l4d_farm02_traintunnel",
+    "l4d_farm03_bridge",
+    "l4d_farm04_barn",
+    "l4d_farm05_cornfield",
+    // Blood Harvest (L4D1 Versus)
+    "l4d_vs_farm01_hilltop",
+    "l4d_vs_farm02_traintunnel",
+    "l4d_vs_farm03_bridge",
+    "l4d_vs_farm04_barn",
+    "l4d_vs_farm05_cornfield",
+    // Crash Course (L4D1; same names for co-op and Versus)
+    "l4d_garage01_alleys",
+    "l4d_garage02_lots",
+    // The Sacrifice (L4D1; same names for co-op and Versus)
+    "l4d_river01_docks",
+    "l4d_river02_barge",
+    "l4d_river03_port",
 };
 
 static const int g_iMapCampaign[] = {
@@ -115,6 +183,16 @@ static const int g_iMapCampaign[] = {
     11,11,11,11,11,     // Blood Harvest (5)
     12,12,12,12,        // Cold Stream (4)
     13,13,              // The Last Stand (2)
+    14,14,14,14,14,     // L4D1 No Mercy (5)
+    15,15,15,15,15,     // L4D1 No Mercy VS (5)
+    16,16,16,16,16,     // L4D1 Death Toll (5)
+    17,17,17,17,17,     // L4D1 Death Toll VS (5)
+    18,18,18,18,18,     // L4D1 Dead Air (5)
+    19,19,19,19,19,     // L4D1 Dead Air VS (5)
+    20,20,20,20,20,     // L4D1 Blood Harvest (5)
+    21,21,21,21,21,     // L4D1 Blood Harvest VS (5)
+    22,22,              // L4D1 Crash Course (2)
+    23,23,23,           // L4D1 The Sacrifice (3)
 };
 
 // Maps where finale_vehicle_leaving fires and the plugin awards its escape bonus.
@@ -135,6 +213,16 @@ static const bool g_bMapIsFinal[] = {
     false,false,false,false,true,   // Blood Harvest
     false,false,false,false,        // Cold Stream
     false,true,                     // The Last Stand
+    false,false,false,false,true,   // L4D1 No Mercy
+    false,false,false,false,true,   // L4D1 No Mercy VS
+    false,false,false,false,true,   // L4D1 Death Toll
+    false,false,false,false,true,   // L4D1 Death Toll VS
+    false,false,false,false,true,   // L4D1 Dead Air
+    false,false,false,false,true,   // L4D1 Dead Air VS
+    false,false,false,false,true,   // L4D1 Blood Harvest
+    false,false,false,false,true,   // L4D1 Blood Harvest VS
+    false,true,                     // L4D1 Crash Course
+    false,false,false,              // L4D1 The Sacrifice
 };
 
 // Theoretical max native Versus distance score for this map (sum across all 4 survivors).
@@ -155,6 +243,17 @@ static const int g_iMapMaxNative[] = {
     400,500,600,700,800, // Blood Harvest  // 3000
     500,600,700,800,     // Cold Stream    // 2600
     800,1000,            // The Last Stand // 1800
+    // L4D1 entries copy their L4D2 counterparts' values (not measured on L4D1).
+    400,500,600,700,800, // L4D1 No Mercy
+    400,500,600,700,800, // L4D1 No Mercy VS
+    400,500,600,700,800, // L4D1 Death Toll
+    400,500,600,700,800, // L4D1 Death Toll VS
+    400,500,600,700,800, // L4D1 Dead Air
+    400,500,600,700,800, // L4D1 Dead Air VS
+    400,500,600,700,800, // L4D1 Blood Harvest
+    400,500,600,700,800, // L4D1 Blood Harvest VS
+    500,600,             // L4D1 Crash Course
+    500,600,700,         // L4D1 The Sacrifice
 };
 
 // ─── Plugin globals ───────────────────────────────────────────────────────────
@@ -193,7 +292,7 @@ int g_iFinaleIntroShownRound = -1;
 
 #define FINALE_INTRO_DELAY 10.0
 
-#define PLUGIN_VERSION "v5.0"
+#define PLUGIN_VERSION "v6.2"
 
 public Plugin myinfo =
 {
@@ -207,8 +306,11 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
     g_hFinaleEscapeBonus = CreateConVar("finale_escape_bonus_pct", "0.25", "Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; game adds 25 pts on top).", FCVAR_NOTIFY, true, 0.0, true, 1.0);
-    g_hCatchupDisplay = CreateConVar("finale_escape_bonus_catchup_display", "1", "Where to show the catch-up message (always logged to server console). 0 = nowhere, 1 = all chat, 2 = losing team's chat only, 3 = client consoles only, 4 = all chat + client consoles.", FCVAR_NOTIFY, true, 0.0, true, 4.0);
+    g_hCatchupDisplay = CreateConVar("finale_escape_bonus_catchup_display", "0", "Where to show the catch-up message (always logged to server console). 0 = nowhere, 1 = all chat, 2 = losing team's chat only, 3 = client consoles only, 4 = all chat + client consoles.", FCVAR_NOTIFY, true, 0.0, true, 4.0);
     g_hLobbyVote = CreateConVar("finale_escape_bonus_lobby_vote", "1", "1 = call a ReturnToLobby vote (as a player on the trailing team) when a comeback is no longer possible. 0 = disabled.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    // Generate (if missing) and execute cfg/sourcemod/l4d2_finale_escape_bonus.cfg.
+    // Must come after every CreateConVar so all ConVars are written to the file.
+    AutoExecConfig(true, "l4d2_finale_escape_bonus");
     RegConsoleCmd("debug_score", Cmd_DebugScore, "Prints various game rule scores for debugging.");
     HookEvent("round_start", Event_RoundStart, EventHookMode_Post);
     HookEvent("finale_vehicle_leaving", Event_FinaleVehicleLeaving, EventHookMode_Post);
