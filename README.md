@@ -50,7 +50,7 @@ Supports all 14 official L4D2 campaigns (57 maps). The original L4D1 map filenam
 | ConVar | Default | Range | Description |
 |---|---|---|---|
 | `finale_escape_bonus_pct` | `0.25` | 0.0-1.0 | Escape bonus per survivor as a fraction of the finale map's max score. `0.25` on an 800-point finale = 200 points per escaping survivor. `0` disables the bonus. |
-| `finale_escape_bonus_catchup_display` | `0` | 0-4 | Where the catch-up message is shown (it is always logged to the server console): `0` = nowhere, `1` = all chat, `2` = trailing team's chat only ("Your team can still catch up!"), `3` = player consoles only, `4` = all chat + player consoles. |
+| `finale_escape_bonus_catchup_display` | `0` | 0-4 | Where the catch-up, campaign intro ("Max campaign score") and finale intro messages are shown (always logged to the server console; the end-of-campaign winner announcement always goes to all chat): `0` = nowhere, `1` = all chat, `2` = trailing team's chat only ("Your team can still catch up!"; the intros go to all chat), `3` = player consoles only, `4` = all chat + player consoles. |
 | `finale_escape_bonus_lobby_vote` | `1` | 0-1 | `1` = when a comeback is no longer possible, call a `ReturnToLobby` vote on behalf of a player on the trailing team (at most once per map, not after the campaign has ended). `0` = disabled. |
 
 ## Commands
@@ -74,6 +74,7 @@ mv l4d2_finale_escape_bonus.smx ../plugins/
 
 | Version | Date | Changes |
 |---|---|---|
+| v6.4 | 2026-11-28 | The campaign intro ("Max campaign score") and the finale intro now follow `finale_escape_bonus_catchup_display` instead of always printing to chat. The end-of-campaign winner announcement still always goes to all chat. |
 | v6.3 | 2026-11-21 | Chat tag is now orange, matching other plugins on the server. |
 | v6.2 | 2026-11-11 | `finale_escape_bonus_catchup_display` now defaults to `0` (catch-up message logged to the server console only). |
 | v6.1 | 2026-11-11 | Generate and execute `cfg/sourcemod/l4d2_finale_escape_bonus.cfg` automatically. |

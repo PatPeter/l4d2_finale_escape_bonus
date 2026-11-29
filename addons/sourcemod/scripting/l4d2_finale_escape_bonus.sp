@@ -293,7 +293,7 @@ int g_iFinaleIntroShownRound = -1;
 #define FINALE_INTRO_DELAY 10.0
 
 #define CHAT_TAG "\x04[Finale Escape Bonus]\x01"
-#define PLUGIN_VERSION "v6.3"
+#define PLUGIN_VERSION "v6.4"
 
 public Plugin myinfo =
 {
@@ -307,7 +307,7 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
     g_hFinaleEscapeBonus = CreateConVar("finale_escape_bonus_pct", "0.25", "Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; game adds 25 pts on top).", FCVAR_NOTIFY, true, 0.0, true, 1.0);
-    g_hCatchupDisplay = CreateConVar("finale_escape_bonus_catchup_display", "0", "Where to show the catch-up message (always logged to server console). 0 = nowhere, 1 = all chat, 2 = losing team's chat only, 3 = client consoles only, 4 = all chat + client consoles.", FCVAR_NOTIFY, true, 0.0, true, 4.0);
+    g_hCatchupDisplay = CreateConVar("finale_escape_bonus_catchup_display", "0", "Where to show the catch-up, campaign intro and finale intro messages (always logged to server console). 0 = nowhere, 1 = all chat, 2 = losing team's chat only, 3 = client consoles only, 4 = all chat + client consoles.", FCVAR_NOTIFY, true, 0.0, true, 4.0);
     g_hLobbyVote = CreateConVar("finale_escape_bonus_lobby_vote", "1", "1 = call a ReturnToLobby vote (as a player on the trailing team) when a comeback is no longer possible. 0 = disabled.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     // Generate (if missing) and execute cfg/sourcemod/l4d2_finale_escape_bonus.cfg.
     // Must come after every CreateConVar so all ConVars are written to the file.
@@ -570,8 +570,36 @@ public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
             bonusTotal += 4 * RoundToFloor(float(g_iMapMaxNative[i]) * g_hFinaleEscapeBonus.FloatValue);
     }
 
-    PrintToChatAll("%s Max campaign score: %d pts (%d map + %d escape bonus)", CHAT_TAG,
+    char message[254];
+    Format(message, sizeof(message), "%s Max campaign score: \x04%d\x01 pts (%d map + %d escape bonus)", CHAT_TAG,
         nativeTotal + bonusTotal, nativeTotal, bonusTotal);
+    ShowMessage(message);
+}
+
+// Shows a message according to finale_escape_bonus_catchup_display and always logs it to the
+// server console. There is no losing team for a message like this, so the losing-team mode
+// falls back to all chat (same as a tie in CheckUnderdogCatchup).
+void ShowMessage(const char[] message)
+{
+    char plain[254];
+    strcopy(plain, sizeof(plain), message);
+    StripChatColors(plain, sizeof(plain));
+    PrintToServer("%s", plain);
+
+    switch (g_hCatchupDisplay.IntValue)
+    {
+        case CATCHUP_DISPLAY_CHAT, CATCHUP_DISPLAY_LOSING_TEAM:
+            PrintToChatAll("%s", message);
+
+        case CATCHUP_DISPLAY_CONSOLE:
+            PrintToConsoleAll("%s", plain);
+
+        case CATCHUP_DISPLAY_CHAT_AND_CONSOLE:
+        {
+            PrintToChatAll("%s", message);
+            PrintToConsoleAll("%s", plain);
+        }
+    }
 }
 
 // Explains the finale escape bonus at the start of each half of a finale map.
@@ -584,11 +612,17 @@ public Action Timer_FinaleIntro(Handle timer)
     if (bonusPerSurvivor <= 0)
         return Plugin_Stop;
 
-    PrintToChatAll("%s Finale! Each survivor who escapes in the rescue vehicle earns \x04%d\x01 bonus points (\x04%d\x01 if all 4 escape).", CHAT_TAG,
+    char message[254];
+    Format(message, sizeof(message), "%s Finale! Each survivor who escapes in the rescue vehicle earns \x04%d\x01 bonus points (\x04%d\x01 if all 4 escape).", CHAT_TAG,
         bonusPerSurvivor, 4 * bonusPerSurvivor);
+    ShowMessage(message);
     return Plugin_Stop;
 }
 
+// Always printed to all chat, ignoring finale_escape_bonus_catchup_display: on the last map the
+// escape bonus is applied in the same SetCampaignScores call that ends the campaign, so players
+// get no chance to see the adjusted totals on the scoreboard. This is the only reliable
+// announcement of who actually won.
 void AnnounceWinner(int scoreA, int scoreB)
 {
     if (scoreA == scoreB)
