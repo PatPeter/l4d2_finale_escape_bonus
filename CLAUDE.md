@@ -87,7 +87,7 @@ table and the one in `README.md` in sync when adding or changing ConVars.
 
 | ConVar | Default | Range | Purpose |
 |---|---|---|---|
-| `finale_escape_bonus_catchup_display` | `0` | 0-4 | Where the catch-up, campaign intro and finale intro messages show via `ShowMessage` (always logged to server console; intros and ties use all chat in mode 2; `AnnounceWinner` ignores it and always uses all chat): 0 = nowhere, 1 = all chat, 2 = losing team's chat only ("Your team can still catch up!"), 3 = client consoles only, 4 = all chat + client consoles |
+| `finale_escape_bonus_catchup_display` | `0` | 0-4 | Where the catch-up, campaign intro and finale intro messages show via `ShowMessage` (always logged to server console; intros and ties use all chat in mode 2; `AnnounceWinner` ignores it and always uses all chat): 0 = nowhere, 1 = all chat, 2 = losing team's chat ("Your team can still catch up!") + winning team's client consoles, 3 = client consoles only, 4 = all chat + client consoles |
 | `finale_escape_bonus_lobby_vote` | `1` | 0-1 | When a comeback becomes impossible (and the campaign isn't already over), call `callvote ReturnToLobby` via `FakeClientCommand` as a human on the trailing team, 5 s after the catch-up message. At most once per map (`g_bLobbyVoteCalled`) |
 | `finale_escape_bonus_pct` | `0.25` | 0.0-1.0 | Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; e.g. 800-pt map -> 200 pts/survivor; game adds 25 pts on top) |
 

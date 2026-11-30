@@ -269,7 +269,7 @@ bool g_bLobbyVoteCalled = false;
 // Values for finale_escape_bonus_catchup_display.
 #define CATCHUP_DISPLAY_NONE              0 // server console only
 #define CATCHUP_DISPLAY_CHAT              1 // all chat
-#define CATCHUP_DISPLAY_LOSING_TEAM       2 // chat to the losing team only
+#define CATCHUP_DISPLAY_LOSING_TEAM       2 // chat to the losing team, console to the winning team
 #define CATCHUP_DISPLAY_CONSOLE           3 // client consoles only
 #define CATCHUP_DISPLAY_CHAT_AND_CONSOLE  4 // all chat + client consoles
 
@@ -293,7 +293,7 @@ int g_iFinaleIntroShownRound = -1;
 #define FINALE_INTRO_DELAY 10.0
 
 #define CHAT_TAG "\x04[Finale Escape Bonus]\x01"
-#define PLUGIN_VERSION "v6.4"
+#define PLUGIN_VERSION "v6.5"
 
 public Plugin myinfo =
 {
@@ -307,7 +307,7 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
     g_hFinaleEscapeBonus = CreateConVar("finale_escape_bonus_pct", "0.25", "Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; game adds 25 pts on top).", FCVAR_NOTIFY, true, 0.0, true, 1.0);
-    g_hCatchupDisplay = CreateConVar("finale_escape_bonus_catchup_display", "0", "Where to show the catch-up, campaign intro and finale intro messages (always logged to server console). 0 = nowhere, 1 = all chat, 2 = losing team's chat only, 3 = client consoles only, 4 = all chat + client consoles.", FCVAR_NOTIFY, true, 0.0, true, 4.0);
+    g_hCatchupDisplay = CreateConVar("finale_escape_bonus_catchup_display", "0", "Where to show the catch-up, campaign intro and finale intro messages (always logged to server console). 0 = nowhere, 1 = all chat, 2 = losing team's chat + winning team's consoles, 3 = client consoles only, 4 = all chat + client consoles.", FCVAR_NOTIFY, true, 0.0, true, 4.0);
     g_hLobbyVote = CreateConVar("finale_escape_bonus_lobby_vote", "1", "1 = call a ReturnToLobby vote (as a player on the trailing team) when a comeback is no longer possible. 0 = disabled.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     // Generate (if missing) and execute cfg/sourcemod/l4d2_finale_escape_bonus.cfg.
     // Must come after every CreateConVar so all ConVars are written to the file.
@@ -456,11 +456,20 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, 
                 canCatchUp ? "Your team can still catch up!" : "Your team can no longer catch up.",
                 deficit, maxRemaining);
 
+            // Losing team gets the "your team" message in chat; winning team gets the
+            // generic message in their client console only.
             int losingPhysTeam = GetPhysicalTeam(scoreA < scoreB ? 0 : 1);
+            int winningPhysTeam = GetPhysicalTeam(scoreA < scoreB ? 1 : 0);
             for (int i = 1; i <= MaxClients; i++)
             {
-                if (IsClientInGame(i) && !IsFakeClient(i) && GetClientTeam(i) == losingPhysTeam)
+                if (!IsClientInGame(i) || IsFakeClient(i))
+                    continue;
+
+                int team = GetClientTeam(i);
+                if (team == losingPhysTeam)
                     PrintToChat(i, "%s", teamMessage);
+                else if (team == winningPhysTeam)
+                    PrintToConsole(i, "%s", plain);
             }
         }
 
