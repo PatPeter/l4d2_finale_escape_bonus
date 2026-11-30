@@ -70,6 +70,10 @@ don't assume it's a code bug first.
    - Calls `CheckUnderdogCatchup` to print whether the trailing team can still catch up.
    - Calls `AnnounceWinner` on the last map of the campaign after round 2 is complete.
 
+4. **Late load** (`AskPluginLoad2` sets `g_bLateLoad`) -- on a mid-map reload, `OnMapStart` reads
+   `m_bInSecondHalfOfRound` and, if set, sets `g_iRoundsCompletedThisMap = 1` so the end of the
+   second half is still recognized.
+
 ### Score calculation
 
 - **`GetMaxRemainingScore(fromMapIdx, campaign)`** -- sums native map scores plus escape bonuses

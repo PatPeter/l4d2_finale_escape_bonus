@@ -289,11 +289,14 @@ int g_iRoundsCompletedThisMap = 0;
 // Value of g_iRoundsCompletedThisMap when the finale intro was last scheduled, so it shows
 // once per half (round_start can fire more than once per round). -1 = not shown this map.
 int g_iFinaleIntroShownRound = -1;
+// True when the plugin was loaded mid-map (sm plugins reload, or a version update). Consumed
+// by the first OnMapStart, which SourceMod calls right after OnPluginStart on a late load.
+bool g_bLateLoad = false;
 
 #define FINALE_INTRO_DELAY 10.0
 
 #define CHAT_TAG "\x04[Finale Escape Bonus]\x01"
-#define PLUGIN_VERSION "v6.5"
+#define PLUGIN_VERSION "v6.6"
 
 public Plugin myinfo =
 {
@@ -303,6 +306,12 @@ public Plugin myinfo =
     version = PLUGIN_VERSION,
     url = ""
 };
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+    g_bLateLoad = late;
+    return APLRes_Success;
+}
 
 public void OnPluginStart()
 {
@@ -333,6 +342,19 @@ public void OnMapStart()
     g_iRoundsCompletedThisMap = 0;
     g_iFinaleIntroShownRound  = -1;
     g_bLobbyVoteCalled        = false;
+
+    // Loaded mid-map: the round counter would restart at 0 even if the first half has
+    // already been played. Recover it from the game's own half flag so the end of the
+    // second half is still recognized (catch-up message, winner announcement).
+    if (g_bLateLoad)
+    {
+        g_bLateLoad = false;
+        if (GameRules_GetProp("m_bInSecondHalfOfRound"))
+        {
+            g_iRoundsCompletedThisMap = 1;
+            g_iFinaleIntroShownRound  = 1; // this half's intro already ran before the reload
+        }
+    }
 
     char mapName[64];
     GetCurrentMap(mapName, sizeof(mapName));

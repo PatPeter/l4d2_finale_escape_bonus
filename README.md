@@ -74,6 +74,7 @@ mv l4d2_finale_escape_bonus.smx ../plugins/
 
 | Version | Date | Changes |
 |---|---|---|
+| v6.6 | 2026-11-29 | Reloading the plugin during the second half of a map no longer resets its round tracking, so the final catch-up message and the end-of-campaign winner announcement still appear. |
 | v6.5 | 2026-11-29 | With `finale_escape_bonus_catchup_display 2`, the leading team now also gets the catch-up message in their player consoles. |
 | v6.4 | 2026-11-28 | The campaign intro ("Max campaign score") and the finale intro now follow `finale_escape_bonus_catchup_display` instead of always printing to chat. The end-of-campaign winner announcement still always goes to all chat. |
 | v6.3 | 2026-11-21 | Chat tag is now orange, matching other plugins on the server. |
