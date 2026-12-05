@@ -53,7 +53,7 @@ don't assume it's a code bug first.
 ### Events and hooks
 
 1. **`round_start`** -- fires when a round begins. On the first round of the first map in a
-   campaign, immediately shows the campaign's maximum possible score via `ShowMessage` (follows `finale_escape_bonus_catchup_display`; native map total +
+   campaign, immediately shows the campaign's maximum possible score via `ShowMessage` (follows `finale_escape_bonus_catchup_display`, client consoles only in mode 2; native map total +
    escape bonus total), guarded by `g_bCampaignIntroShown`. On a finale map, also
    schedules `Timer_FinaleIntro` (10 s, once per half via `g_iFinaleIntroShownRound`; also via `ShowMessage`) to explain
    the escape bonus and print the points earned per escaping survivor.
@@ -91,7 +91,7 @@ table and the one in `README.md` in sync when adding or changing ConVars.
 
 | ConVar | Default | Range | Purpose |
 |---|---|---|---|
-| `finale_escape_bonus_catchup_display` | `0` | 0-4 | Where the catch-up, campaign intro and finale intro messages show via `ShowMessage` (always logged to server console; intros and ties use all chat in mode 2; `AnnounceWinner` ignores it and always uses all chat): 0 = nowhere, 1 = all chat, 2 = losing team's chat ("Your team can still catch up!") + winning team's client consoles, 3 = client consoles only, 4 = all chat + client consoles |
+| `finale_escape_bonus_catchup_display` | `0` | 0-4 | Where the catch-up, campaign intro and finale intro messages show via `ShowMessage` (always logged to server console; intros and ties go to client consoles only in mode 2, so chat only ever reaches the losing team; `AnnounceWinner` ignores it and always uses all chat): 0 = nowhere, 1 = all chat, 2 = losing team's chat, prefixed like say_team with `(Survivors)`/`(Infected)` ("Your team can still catch up!") + winning team's client consoles, 3 = client consoles only, 4 = all chat + client consoles |
 | `finale_escape_bonus_lobby_vote` | `1` | 0-1 | When a comeback becomes impossible (and the campaign isn't already over), call `callvote ReturnToLobby` via `FakeClientCommand` as a human on the trailing team, 5 s after the catch-up message. At most once per map (`g_bLobbyVoteCalled`) |
 | `finale_escape_bonus_pct` | `0.25` | 0.0-1.0 | Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; e.g. 800-pt map -> 200 pts/survivor; game adds 25 pts on top) |
 

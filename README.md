@@ -50,7 +50,7 @@ Supports all 14 official L4D2 campaigns (57 maps). The original L4D1 map filenam
 | ConVar | Default | Range | Description |
 |---|---|---|---|
 | `finale_escape_bonus_pct` | `0.25` | 0.0-1.0 | Escape bonus per survivor as a fraction of the finale map's max score. `0.25` on an 800-point finale = 200 points per escaping survivor. `0` disables the bonus. |
-| `finale_escape_bonus_catchup_display` | `0` | 0-4 | Where the catch-up, campaign intro ("Max campaign score") and finale intro messages are shown (always logged to the server console; the end-of-campaign winner announcement always goes to all chat): `0` = nowhere, `1` = all chat, `2` = trailing team's chat ("Your team can still catch up!") + leading team's player consoles (the intros go to all chat), `3` = player consoles only, `4` = all chat + player consoles. |
+| `finale_escape_bonus_catchup_display` | `0` | 0-4 | Where the catch-up, campaign intro ("Max campaign score") and finale intro messages are shown (always logged to the server console; the end-of-campaign winner announcement always goes to all chat): `0` = nowhere, `1` = all chat, `2` = trailing team's chat at the end of each round, prefixed `(Survivors)` or `(Infected)` like team chat ("Your team can still catch up!") + leading team's player consoles (the intros and ties go to player consoles only), `3` = player consoles only, `4` = all chat + player consoles. |
 | `finale_escape_bonus_lobby_vote` | `1` | 0-1 | `1` = when a comeback is no longer possible, call a `ReturnToLobby` vote on behalf of a player on the trailing team (at most once per map, not after the campaign has ended). `0` = disabled. |
 
 ## Commands
@@ -74,6 +74,7 @@ mv l4d2_finale_escape_bonus.smx ../plugins/
 
 | Version | Date | Changes |
 |---|---|---|
+| v6.7 | 2026-12-04 | With `finale_escape_bonus_catchup_display 2`, chat now only ever reaches the trailing team at the end of a round: the campaign intro ("Max campaign score"), the finale intro and tie messages go to player consoles instead of all chat. The trailing team's message is prefixed `(Survivors)` or `(Infected)`, like team chat. |
 | v6.6 | 2026-11-29 | Reloading the plugin during the second half of a map no longer resets its round tracking, so the final catch-up message and the end-of-campaign winner announcement still appear. |
 | v6.5 | 2026-11-29 | With `finale_escape_bonus_catchup_display 2`, the leading team now also gets the catch-up message in their player consoles. |
 | v6.4 | 2026-11-28 | The campaign intro ("Max campaign score") and the finale intro now follow `finale_escape_bonus_catchup_display` instead of always printing to chat. The end-of-campaign winner announcement still always goes to all chat. |

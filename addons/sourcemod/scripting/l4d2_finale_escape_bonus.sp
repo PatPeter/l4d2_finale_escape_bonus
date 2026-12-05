@@ -296,7 +296,7 @@ bool g_bLateLoad = false;
 #define FINALE_INTRO_DELAY 10.0
 
 #define CHAT_TAG "\x04[Finale Escape Bonus]\x01"
-#define PLUGIN_VERSION "v6.6"
+#define PLUGIN_VERSION "v6.7"
 
 public Plugin myinfo =
 {
@@ -467,21 +467,23 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, 
         {
             if (deficit == 0)
             {
-                // Tie -- no losing team, so both teams get the tie message.
-                PrintToChatAll("%s", message);
+                // Tie -- no losing team, so nobody gets it in chat; consoles only.
+                PrintToConsoleAll("%s", plain);
                 return;
             }
 
+            // Losing team gets the "your team" message in chat, prefixed like say_team
+            // with the team it was sent to; winning team gets the generic message in
+            // their client console only.
+            int losingPhysTeam = GetPhysicalTeam(scoreA < scoreB ? 0 : 1);
+            int winningPhysTeam = GetPhysicalTeam(scoreA < scoreB ? 1 : 0);
+
             char teamMessage[254];
-            Format(teamMessage, sizeof(teamMessage), "%s %s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.", CHAT_TAG,
+            Format(teamMessage, sizeof(teamMessage), "\x01%s %s %s of the %d%s map. %s Deficit: \x03%d\x01, Max remaining: \x04%d\x01.",
+                losingPhysTeam == 2 ? "(Survivors)" : "(Infected)", CHAT_TAG,
                 isTopHalf ? "Top" : "Bottom", ordinal, suffix,
                 canCatchUp ? "Your team can still catch up!" : "Your team can no longer catch up.",
                 deficit, maxRemaining);
-
-            // Losing team gets the "your team" message in chat; winning team gets the
-            // generic message in their client console only.
-            int losingPhysTeam = GetPhysicalTeam(scoreA < scoreB ? 0 : 1);
-            int winningPhysTeam = GetPhysicalTeam(scoreA < scoreB ? 1 : 0);
             for (int i = 1; i <= MaxClients; i++)
             {
                 if (!IsClientInGame(i) || IsFakeClient(i))
@@ -609,7 +611,8 @@ public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
 
 // Shows a message according to finale_escape_bonus_catchup_display and always logs it to the
 // server console. There is no losing team for a message like this, so the losing-team mode
-// falls back to all chat (same as a tie in CheckUnderdogCatchup).
+// sends it to client consoles only: in that mode chat is reserved for the losing team's
+// end-of-round message.
 void ShowMessage(const char[] message)
 {
     char plain[254];
@@ -619,10 +622,10 @@ void ShowMessage(const char[] message)
 
     switch (g_hCatchupDisplay.IntValue)
     {
-        case CATCHUP_DISPLAY_CHAT, CATCHUP_DISPLAY_LOSING_TEAM:
+        case CATCHUP_DISPLAY_CHAT:
             PrintToChatAll("%s", message);
 
-        case CATCHUP_DISPLAY_CONSOLE:
+        case CATCHUP_DISPLAY_LOSING_TEAM, CATCHUP_DISPLAY_CONSOLE:
             PrintToConsoleAll("%s", plain);
 
         case CATCHUP_DISPLAY_CHAT_AND_CONSOLE:
