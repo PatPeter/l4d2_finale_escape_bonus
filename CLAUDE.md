@@ -95,6 +95,26 @@ table and the one in `README.md` in sync when adding or changing ConVars.
 | `finale_escape_bonus_lobby_vote` | `1` | 0-1 | When a comeback becomes impossible (and the campaign isn't already over), call `callvote ReturnToLobby` via `FakeClientCommand` as a human on the trailing team, 5 s after the catch-up message. At most once per map (`g_bLobbyVoteCalled`) |
 | `finale_escape_bonus_pct` | `0.25` | 0.0-1.0 | Escape bonus per survivor as a fraction of the finale map's native score (0.25 = 25%; e.g. 800-pt map -> 200 pts/survivor; game adds 25 pts on top) |
 
+### Message routing decisions
+
+These are deliberate design decisions made with the server owner; don't change them without asking.
+
+- **Mode 2 (`catchup_display 2`) only ever shows chat to the losing team, and only at the end of
+  a round.** That is the whole point of the mode. Nothing a player sees in chat may reveal
+  scores or score ceilings to the leading team, or show at round start. So in mode 2:
+  - The campaign intro ("Max campaign score") and the finale intro go to client consoles only
+    (`ShowMessage`), never chat.
+  - Tie messages go to client consoles only, because there is no losing team.
+  - The losing team's end-of-round catch-up message goes to their chat, prefixed like say_team
+    with the team it was sent to: `(Survivors)` or `(Infected)` before `CHAT_TAG`. The winning
+    team gets the plain message in their client consoles only.
+- **Two messages always go to all chat, whatever `catchup_display` is:**
+  - `AnnounceWinner` (end-of-campaign result). The escape bonus is applied in the same
+    SetCampaignScores call that ends the campaign, so this is the only reliable announcement of
+    who won.
+  - The "Calling a vote to return to lobby" message in `Timer_LobbyVote`. Everyone gets the vote,
+    so everyone needs to know why.
+
 ### Debug Command
 
 `debug_score <prop>` -- prints raw `GameRules` property values to server console. Supports all
