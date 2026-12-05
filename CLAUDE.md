@@ -99,6 +99,12 @@ table and the one in `README.md` in sync when adding or changing ConVars.
 
 These are deliberate design decisions made with the server owner; don't change them without asking.
 
+- **Default for new plugins: player-facing messages go to the client console (`PrintToConsole`),
+  not to chat: not all chat, not team chat, and not both.** Use chat only when the server owner
+  explicitly asks for it for that message. Players who see a lot of plugin messages in chat
+  decide it's a bad modded server and quit. This plugin's routing (below) predates the default
+  and is kept as is.
+
 - **Players only ever see the catch-up message at the end of a full round (after the bottom half
   of a map), in every display mode.** Between the top and bottom halves the second team hasn't
   played the map yet, so the deficit is misleading. After the top half it is only logged to the
