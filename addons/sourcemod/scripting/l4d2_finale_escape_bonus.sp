@@ -296,7 +296,7 @@ bool g_bLateLoad = false;
 #define FINALE_INTRO_DELAY 10.0
 
 #define CHAT_TAG "\x04[Finale Escape Bonus]\x01"
-#define PLUGIN_VERSION "v6.7"
+#define PLUGIN_VERSION "v6.8"
 
 public Plugin myinfo =
 {
@@ -457,6 +457,12 @@ void CheckUnderdogCatchup(int scoreA, int scoreB, bool teamBDoneWithCurrentMap, 
         g_bLobbyVoteCalled = true;
         CreateTimer(LOBBY_VOTE_DELAY, Timer_LobbyVote, GetPhysicalTeam(scoreA < scoreB ? 0 : 1), TIMER_FLAG_NO_MAPCHANGE);
     }
+
+    // Players only see the catch-up message at the end of a full round (after the bottom
+    // half). Between the halves the second team hasn't played the map yet, so the deficit is
+    // misleading; it is only logged to the server console above.
+    if (isTopHalf)
+        return;
 
     switch (g_hCatchupDisplay.IntValue)
     {

@@ -74,6 +74,7 @@ mv l4d2_finale_escape_bonus.smx ../plugins/
 
 | Version | Date | Changes |
 |---|---|---|
+| v6.8 | 2026-12-05 | The catch-up message is no longer shown to players between the top and bottom halves of a map, only after the bottom half. The second team hasn't played the map yet at that point, so the deficit was misleading. It is still logged to the server console. |
 | v6.7 | 2026-12-04 | With `finale_escape_bonus_catchup_display 2`, chat now only ever reaches the trailing team at the end of a round: the campaign intro ("Max campaign score"), the finale intro and tie messages go to player consoles instead of all chat. The trailing team's message is prefixed `(Survivors)` or `(Infected)`, like team chat. |
 | v6.6 | 2026-11-29 | Reloading the plugin during the second half of a map no longer resets its round tracking, so the final catch-up message and the end-of-campaign winner announcement still appear. |
 | v6.5 | 2026-11-29 | With `finale_escape_bonus_catchup_display 2`, the leading team now also gets the catch-up message in their player consoles. |

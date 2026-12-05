@@ -67,7 +67,7 @@ don't assume it's a code bug first.
    - Applies stored bonuses to `scoreA`/`scoreB` on the first firing that has both values set.
    - Uses `g_bRound2TransitionSeen` to distinguish the transition call (team B hasn't played yet)
      from the true end-of-round-2 call.
-   - Calls `CheckUnderdogCatchup` to print whether the trailing team can still catch up.
+   - Calls `CheckUnderdogCatchup`, which logs catch-up status to the server console after each half but shows it to players only after the bottom half.
    - Calls `AnnounceWinner` on the last map of the campaign after round 2 is complete.
 
 4. **Late load** (`AskPluginLoad2` sets `g_bLateLoad`) -- on a mid-map reload, `OnMapStart` reads
@@ -99,6 +99,10 @@ table and the one in `README.md` in sync when adding or changing ConVars.
 
 These are deliberate design decisions made with the server owner; don't change them without asking.
 
+- **Players only ever see the catch-up message at the end of a full round (after the bottom half
+  of a map), in every display mode.** Between the top and bottom halves the second team hasn't
+  played the map yet, so the deficit is misleading. After the top half it is only logged to the
+  server console (the lobby-vote check still runs).
 - **Mode 2 (`catchup_display 2`) only ever shows chat to the losing team, and only at the end of
   a round.** That is the whole point of the mode. Nothing a player sees in chat may reveal
   scores or score ceilings to the leading team, or show at round start. So in mode 2:
