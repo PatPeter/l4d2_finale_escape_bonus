@@ -101,8 +101,8 @@ These are deliberate design decisions made with the server owner; don't change t
 
 - **Default for new plugins: player-facing messages go to the client console (`PrintToConsole`),
   not to chat: not all chat, not team chat, and not both.** Use chat only when the server owner
-  explicitly asks for it for that message. Players who see a lot of plugin messages in chat
-  decide it's a bad modded server and quit. This plugin's routing (below) predates the default
+  explicitly asks for it for that message. **Why:** when players see server chat messages, they
+  notice the server is modded and ragequit. This plugin's routing (below) predates the default
   and is kept as is.
 
 - **Players only ever see the catch-up message at the end of a full round (after the bottom half
