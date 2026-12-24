@@ -25,10 +25,13 @@ The left4dhooks include files (`left4dhooks.inc`, `left4dhooks_stocks.inc`, etc.
 
 **On the Linux game server machine**, use `./build.sh` from the repo root. It compiles with the
 server's own `spcomp` (so the bytecode always matches the installed SourceMod), writes the `.smx`
-to `addons/sourcemod/plugins/`, and copies it into the server's `plugins/` folder. Then run
-`sm plugins reload l4d2_finale_escape_bonus` on the server (or change map).
+to `addons/sourcemod/plugins/`, and copies it into the server's `plugins/` folder. Then it
+sends `sm plugins reload l4d2_finale_escape_bonus` to the `left4dead2` screen session.
+Reload only works once the server has loaded the plugin; the first time, run
+`sm plugins load l4d2_finale_escape_bonus` or change map.
 
 - `./build.sh --no-push` -- compile only, don't deploy.
+- `./build.sh --no-reload` -- deploy without reloading.
 - `SERVER_SM=/path/to/addons/sourcemod ./build.sh` -- target a server other than
   `~/left4dead2/left4dead2/addons/sourcemod`.
 
